@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="ODS 13">
+<rect width="128" height="128" rx="14" fill="#3F7E44"/>
+<text x="12" y="34" font-family="Inter, Segoe UI, sans-serif" font-size="24" font-weight="700" fill="#ffffff">13</text>
+<g transform="translate(90 40) scale(0.72)" fill="#ffffff"><circle cx="0" cy="0" r="20" fill="none" stroke="#fff" stroke-width="5"/><path d="M-20 0 h40" stroke="#fff" stroke-width="4"/><path d="M0 -20 c10 8 10 32 0 40" fill="none" stroke="#fff" stroke-width="4"/><path d="M0 -20 c-10 8 -10 32 0 40" fill="none" stroke="#fff" stroke-width="4"/></g>
+<text x="12" y="116" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Acao climatica</text>
+</svg>

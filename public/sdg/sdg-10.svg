@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="ODS 10">
+<rect width="128" height="128" rx="14" fill="#DD1367"/>
+<text x="12" y="34" font-family="Inter, Segoe UI, sans-serif" font-size="24" font-weight="700" fill="#ffffff">10</text>
+<g transform="translate(90 40) scale(0.72)" fill="#ffffff"><rect x="-20" y="-12" width="40" height="7" rx="3"/><rect x="-20" y="4" width="40" height="7" rx="3"/><path d="M0 -26 l8 9 h-16z"/><path d="M0 26 l8 -9 h-16z"/></g>
+<text x="12" y="116" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#ffffff">Desigualdades</text>
+</svg>
