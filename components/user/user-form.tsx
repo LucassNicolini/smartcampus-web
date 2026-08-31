@@ -37,8 +37,7 @@ export function UserForm({
   const [name, setName] = useState(user?.name ?? '')
   const [email, setEmail] = useState(user?.email ?? '')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<AppUser['role']>(user?.role ?? 'VIEWER')
-  const [jobTitle, setJobTitle] = useState(user?.jobTitle ?? '')
+  const [role, setRole] = useState<AppUser['role']>(user?.role ?? 'ACTION_MANAGER')
   const [isActive, setIsActive] = useState(user?.isActive ?? true)
 
   const createUser = useCreateUser()
@@ -66,7 +65,6 @@ export function UserForm({
                 name: name.trim(),
                 email: email.trim(),
                 role,
-                jobTitle: jobTitle.trim() ? jobTitle.trim() : null,
                 isActive,
                 ...(password ? { password } : {}),
               },
@@ -76,7 +74,6 @@ export function UserForm({
               email: email.trim(),
               password,
               role,
-              jobTitle: jobTitle.trim() ? jobTitle.trim() : null,
               isActive,
             }),
       {
@@ -157,20 +154,10 @@ export function UserForm({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="UNIVERSITY_ADMIN">{roleLabels.UNIVERSITY_ADMIN}</SelectItem>
-                  <SelectItem value="EDITOR">{roleLabels.EDITOR}</SelectItem>
-                  <SelectItem value="VIEWER">{roleLabels.VIEWER}</SelectItem>
+                  <SelectItem value="ACTION_MANAGER">{roleLabels.ACTION_MANAGER}</SelectItem>
+                  <SelectItem value="PROJECT_MANAGER">{roleLabels.PROJECT_MANAGER}</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="user-job">Cargo</Label>
-              <Input
-                id="user-job"
-                value={jobTitle}
-                onChange={(event) => setJobTitle(event.target.value)}
-                placeholder="Coordenação de Sustentabilidade"
-              />
             </div>
 
             <div className="flex items-center justify-between rounded-lg border px-3 py-2 sm:col-span-2">

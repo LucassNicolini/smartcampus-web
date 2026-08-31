@@ -9,7 +9,6 @@ declare module 'next-auth' {
       id: string
       slug: string
       role: UserRole
-      jobTitle: string | null
       universityId: string | null
       universitySlug: string | null
       universityName: string | null
@@ -19,7 +18,6 @@ declare module 'next-auth' {
   interface User {
     slug: string
     role: UserRole
-    jobTitle: string | null
     universityId: string | null
     universitySlug: string | null
     universityName: string | null
@@ -32,7 +30,6 @@ declare module '@auth/core/jwt' {
   interface JWT {
     slug: string
     role: UserRole
-    jobTitle: string | null
     universityId: string | null
     universitySlug: string | null
     universityName: string | null

@@ -86,8 +86,8 @@ export const activityStatusStyles: Record<ActivityStatus, string> = {
 export const roleLabels: Record<UserRole, string> = {
   SUPER_ADMIN: 'Super administrador',
   UNIVERSITY_ADMIN: 'Administrador',
-  EDITOR: 'Editor',
-  VIEWER: 'Visualizador',
+  ACTION_MANAGER: 'Gerenciamento de ações',
+  PROJECT_MANAGER: 'Gerenciamento de projetos',
 }
 
 export const valueTypeLabels: Record<MetricValueType, string> = {

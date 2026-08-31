@@ -71,7 +71,7 @@ export function UserCombobox({
 
         <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
           <Command>
-            <CommandInput placeholder="Buscar por nome, e-mail ou cargo..." />
+            <CommandInput placeholder="Buscar por nome ou e-mail..." />
             <CommandList>
               <CommandEmpty>Nenhum usuário encontrado.</CommandEmpty>
 
@@ -82,7 +82,7 @@ export function UserCombobox({
                   return (
                     <CommandItem
                       key={user.id}
-                      value={`${user.name} ${user.email} ${user.jobTitle ?? ''}`}
+                      value={`${user.name} ${user.email}`}
                       onSelect={() => toggle(user.id)}
                     >
                       <span
@@ -105,7 +105,7 @@ export function UserCombobox({
                       </Avatar>
                       <span className="min-w-0 flex-1 truncate">{user.name}</span>
                       <span className="text-muted-foreground shrink-0 text-xs">
-                        {user.jobTitle ?? roleLabels[user.role]}
+                        {roleLabels[user.role]}
                       </span>
                     </CommandItem>
                   )

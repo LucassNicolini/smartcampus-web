@@ -21,7 +21,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { DataPagination } from '@/components/shared/data-pagination'
 import { EmptyState } from '@/components/shared/empty-state'
+import { usePagedList } from '@/hooks/use-paged-list'
 import { useAddActivityMetric, useMetricTemplates } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
 import { aggregationLabels, chartTypeLabels, formatNumber, valueTypeLabels } from '@/lib/format'
@@ -36,6 +38,7 @@ export function MetricManager({
   metrics: ActivityMetric[]
 }) {
   const [templateId, setTemplateId] = useState('')
+  const paged = usePagedList(metrics)
   const templates = useMetricTemplates()
   const addMetric = useAddActivityMetric()
 
@@ -116,7 +119,7 @@ export function MetricManager({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {metrics.map((metric) => (
+              {paged.items.map((metric) => (
                 <TableRow key={metric.id}>
                   <TableCell>
                     <span className="flex items-center gap-2">
@@ -144,6 +147,16 @@ export function MetricManager({
             </TableBody>
           </Table>
         )}
+
+        {paged.total > 0 ? (
+          <DataPagination
+            page={paged.page}
+            totalPages={paged.totalPages}
+            total={paged.total}
+            itemLabel="medição(ões)"
+            onPageChange={paged.setPage}
+          />
+        ) : null}
       </CardContent>
     </Card>
   )

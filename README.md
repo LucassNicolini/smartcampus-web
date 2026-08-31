@@ -89,11 +89,16 @@ o callback `jwt` invalida a sessão quando esse horário passa e o `AppShell` ma
 
 Usuários criados pelo seed da API (mesma senha `smart@123456`):
 
-| Usuário                  | Perfil             |
-| ------------------------ | ------------------ |
-| `admin@smartcampus.dev`  | `UNIVERSITY_ADMIN` |
-| `editor@smartcampus.dev` | `EDITOR`           |
-| `viewer@smartcampus.dev` | `VIEWER`           |
+| Usuário                    | Perfil                    |
+| -------------------------- | ------------------------- |
+| `admin@smartcampus.dev`    | Administrador             |
+| `projetos@smartcampus.dev` | Gerenciamento de projetos |
+| `acoes@smartcampus.dev`    | Gerenciamento de ações    |
+
+São os três perfis do sistema. O administrador faz tudo; **Gerenciamento de ações** só cria e altera
+atividades do tipo _ação_ (com os registros e as medições delas) e **Gerenciamento de projetos** só
+as do tipo _projeto_ — a API recusa com `403` fora do escopo. Os três leem tudo. O usuário não tem
+campo de cargo.
 
 ## Tela de login
 
@@ -113,7 +118,9 @@ A navegação usa o bloco `sidebar-07` do shadcn (`npx shadcn@latest add sidebar
 - `components/layout/app-sidebar.tsx` — `Sidebar collapsible="icon"`, com a marca no topo, os grupos
   **Acompanhamento** (dashboard, atividades, registros) e **Cadastros** (categorias, tipos de medição,
   dispositivos, usuários, universidade), o atalho do mapa público e o menu do usuário no rodapé;
-- o botão do cabeçalho (`SidebarTrigger`) recolhe a barra para uma faixa de ícones com tooltip, e a
+- o botão do cabeçalho (`SidebarTrigger`) recolhe a barra para uma faixa de ícones com tooltip (o
+  logo e o avatar ficam com `shrink-0` e os textos com `group-data-[collapsible=icon]:hidden`, para o
+  ícone não ser cortado), e a
   `SidebarRail` permite arrastar; no celular a barra abre como `Sheet`;
 - `components/layout/app-shell.tsx` monta `SidebarProvider` + `SidebarInset` e mantém a assinatura do
   WebSocket (o status aparece no rodapé da barra).
@@ -129,6 +136,12 @@ A aplicação tem **apenas o tema claro**: o `next-themes`, o botão de alternar
 `.dark` do `globals.css` foram removidos. O `dark` continua registrado como variante de classe
 (`@custom-variant dark (&:is(.dark *))`), então nenhum utilitário `dark:` dos componentes shadcn é
 aplicado, nem quando o sistema operacional está em modo escuro.
+
+## Toasts
+
+Todos os avisos aparecem **centralizados no topo da página**, logo abaixo do cabeçalho
+(`components/ui/sonner.tsx`: `position="top-center"` com `offset` de 4.75rem, para não cobrir o
+título da tela).
 
 ## Telas de cadastro
 
@@ -149,9 +162,28 @@ Nenhum cadastro acontece em modal: cada um tem a sua própria tela (`/category/n
 A tela **Universidade** segue a mesma regra: dados institucionais, logo e mapa são gravados juntos
 pelo botão _Modificar universidade_.
 
-## Grades e exclusão
+## Grades, filtros e exclusão
 
 - Em toda grade a **primeira coluna é Editar**, com o link para a tela de edição do item.
+- Toda grade é **paginada em 10 linhas** (`components/shared/data-pagination.tsx`, em cima do
+  `pagination` do shadcn): o rodapé mostra "Página X de Y · N itens" e os números com _Anterior_ /
+  _Próxima_; com 10 itens ou menos aparece só a contagem.
+  - **Paginação na API** (`page` + `perPage`) em atividades, registros, usuários e atividades da
+    categoria — o banco devolve só a página pedida;
+  - **Paginação no cliente** (`hooks/use-paged-list.ts`) nas listas que a API devolve inteiras:
+    categorias, tipos de medição, dispositivos e medições da atividade;
+  - mudar um filtro ou a busca volta para a página 1.
+- Toda grade tem uma barra de filtros (`components/shared/filter-bar.tsx`):
+
+| Tela             | Filtros                                                                                                              |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Atividades       | nome, tipo (projeto/ação), status, categorias (combobox de seleção múltipla), início a partir de, encerramento até   |
+| Categorias       | nome, situação, uso (todas / apenas com atividades / apenas sem atividades), tipo (padrão ODS / criadas manualmente) |
+| Usuários         | nome, perfil, situação                                                                                               |
+| Dispositivos IoT | nome, situação (ativo/revogado), atividade                                                                           |
+| Tipos de medição | nome, unidade, tipo do valor, agregação, uso (todos / com atividades / sem atividades)                               |
+| Registros        | atividade, data inicial e data final — já abertas no **dia anterior** e no **dia seguinte**                          |
+
 - **Não existe exclusão** em nenhuma tela: categorias, usuários, atividades, medições, registros e
   tokens não podem ser apagados (a API também não expõe rotas `DELETE` para eles). Para retirar algo
   de circulação use _Usuário ativo_ / _Categoria ativa_, o status da atividade ou _Revogar_ no token.

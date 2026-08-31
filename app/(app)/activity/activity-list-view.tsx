@@ -15,40 +15,34 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ActivityTable } from '@/components/activity/activity-table'
-import { CategoryFilterBar } from '@/components/filters/category-filter-bar'
+import { CategoryCombobox } from '@/components/activity/category-combobox'
+import { DataPagination, PAGE_SIZE } from '@/components/shared/data-pagination'
 import { EmptyState } from '@/components/shared/empty-state'
+import { FilterBar, FilterField } from '@/components/shared/filter-bar'
 import { PageShell } from '@/components/shared/page-header'
 import { useActivities, useCategories } from '@/hooks/use-queries'
-import { formatNumber } from '@/lib/format'
 
 export function ActivityListView() {
   const [search, setSearch] = useState('')
   const [kind, setKind] = useState('all')
   const [status, setStatus] = useState('all')
-  const [categorySlugs, setCategorySlugs] = useState<string[]>([])
+  const [categoryIds, setCategoryIds] = useState<string[]>([])
+  const [startFrom, setStartFrom] = useState('')
+  const [endTo, setEndTo] = useState('')
   const [page, setPage] = useState(1)
 
   const categories = useCategories('all')
 
   const activities = useActivities({
     page,
-    perPage: 20,
+    perPage: PAGE_SIZE,
     search: search.trim() ? search.trim() : undefined,
     kind: kind === 'all' ? undefined : kind,
     status: status === 'all' ? undefined : status,
-    categories: categorySlugs.length > 0 ? categorySlugs : undefined,
+    categories: categoryIds.length > 0 ? categoryIds : undefined,
+    startFrom: startFrom ? new Date(`${startFrom}T00:00:00`).toISOString() : undefined,
+    endTo: endTo ? new Date(`${endTo}T23:59:59`).toISOString() : undefined,
   })
-
-  const filterCategories = (categories.data?.data ?? []).map((category) => ({
-    id: category.id,
-    slug: category.slug,
-    name: category.name,
-    colorHex: category.colorHex,
-    iconUrl: category.iconUrl,
-    sdgNumber: category.sdgNumber,
-    isSystem: category.isSystem,
-    total: category._count?.activities ?? 0,
-  }))
 
   const meta = activities.data?.meta
 
@@ -65,11 +59,12 @@ export function ActivityListView() {
         </Button>
       }
     >
-      <Card>
-        <CardContent className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-60 flex-1">
+      <FilterBar>
+        <FilterField label="Nome" htmlFor="activity-search" className="xl:col-span-2">
+          <div className="relative">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
             <Input
+              id="activity-search"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value)
@@ -79,7 +74,9 @@ export function ActivityListView() {
               className="pl-9"
             />
           </div>
+        </FilterField>
 
+        <FilterField label="Tipo" htmlFor="activity-kind">
           <Select
             value={kind}
             onValueChange={(value) => {
@@ -87,7 +84,7 @@ export function ActivityListView() {
               setPage(1)
             }}
           >
-            <SelectTrigger className="w-40">
+            <SelectTrigger id="activity-kind" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -96,7 +93,9 @@ export function ActivityListView() {
               <SelectItem value="ACTION">Ações</SelectItem>
             </SelectContent>
           </Select>
+        </FilterField>
 
+        <FilterField label="Status" htmlFor="activity-status">
           <Select
             value={status}
             onValueChange={(value) => {
@@ -104,7 +103,7 @@ export function ActivityListView() {
               setPage(1)
             }}
           >
-            <SelectTrigger className="w-44">
+            <SelectTrigger id="activity-status" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -115,17 +114,44 @@ export function ActivityListView() {
               <SelectItem value="DRAFT">Rascunhos</SelectItem>
             </SelectContent>
           </Select>
-        </CardContent>
-      </Card>
+        </FilterField>
 
-      <CategoryFilterBar
-        categories={filterCategories}
-        selected={categorySlugs}
-        onChange={(slugs) => {
-          setCategorySlugs(slugs)
-          setPage(1)
-        }}
-      />
+        <FilterField label="Categorias" className="sm:col-span-2">
+          <CategoryCombobox
+            categories={categories.data?.data ?? []}
+            selected={categoryIds}
+            onChange={(ids) => {
+              setCategoryIds(ids)
+              setPage(1)
+            }}
+            isLoading={categories.isLoading}
+          />
+        </FilterField>
+
+        <FilterField label="Início a partir de" htmlFor="activity-start">
+          <Input
+            id="activity-start"
+            type="date"
+            value={startFrom}
+            onChange={(event) => {
+              setStartFrom(event.target.value)
+              setPage(1)
+            }}
+          />
+        </FilterField>
+
+        <FilterField label="Encerramento até" htmlFor="activity-end">
+          <Input
+            id="activity-end"
+            type="date"
+            value={endTo}
+            onChange={(event) => {
+              setEndTo(event.target.value)
+              setPage(1)
+            }}
+          />
+        </FilterField>
+      </FilterBar>
 
       <Card>
         <CardContent>
@@ -150,30 +176,15 @@ export function ActivityListView() {
             />
           )}
 
-          {meta && meta.totalPages > 1 ? (
-            <div className="mt-4 flex items-center justify-between">
-              <p className="text-muted-foreground text-sm">
-                Página {meta.page} de {meta.totalPages} · {formatNumber(meta.total)} atividades
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={meta.page <= 1}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                >
-                  Anterior
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={meta.page >= meta.totalPages}
-                  onClick={() => setPage((current) => current + 1)}
-                >
-                  Próxima
-                </Button>
-              </div>
-            </div>
+          {meta ? (
+            <DataPagination
+              className="mt-4"
+              page={meta.page}
+              totalPages={meta.totalPages}
+              total={meta.total}
+              itemLabel="atividade(s)"
+              onPageChange={setPage}
+            />
           ) : null}
         </CardContent>
       </Card>

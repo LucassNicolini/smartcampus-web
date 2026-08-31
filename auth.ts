@@ -19,7 +19,6 @@ type LoginResponse = {
     email: string
     role: UserRole
     avatarUrl: string | null
-    jobTitle: string | null
   }
   university: { id: string; slug: string; name: string; primaryColor: string } | null
 }
@@ -57,7 +56,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           image: payload.user.avatarUrl,
           slug: payload.user.slug,
           role: payload.user.role,
-          jobTitle: payload.user.jobTitle,
           universityId: payload.university?.id ?? null,
           universitySlug: payload.university?.slug ?? null,
           universityName: payload.university?.name ?? null,
@@ -72,7 +70,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.role = user.role
         token.slug = user.slug
-        token.jobTitle = user.jobTitle
         token.universityId = user.universityId
         token.universitySlug = user.universitySlug
         token.universityName = user.universityName
@@ -97,7 +94,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       session.user.id = token.sub ?? session.user.id
       session.user.role = token.role
       session.user.slug = token.slug
-      session.user.jobTitle = token.jobTitle
       session.user.universityId = token.universityId
       session.user.universitySlug = token.universitySlug
       session.user.universityName = token.universityName

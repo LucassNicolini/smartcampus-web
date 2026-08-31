@@ -30,6 +30,8 @@ export type ActivityListParams = {
   kind?: string
   status?: string
   categories?: string[]
+  startFrom?: string
+  endTo?: string
   sort?: 'recent' | 'title' | 'records'
 }
 
@@ -83,6 +85,8 @@ export function useActivities(params: ActivityListParams = {}) {
           kind: params.kind,
           status: params.status,
           categories: params.categories,
+          startFrom: params.startFrom,
+          endTo: params.endTo,
           sort: params.sort,
         },
       }),
@@ -268,7 +272,13 @@ export function useUser(id: string) {
 }
 
 export function useUsers(
-  params: { page?: number; perPage?: number; search?: string; role?: string } = {},
+  params: {
+    page?: number
+    perPage?: number
+    search?: string
+    role?: string
+    isActive?: boolean
+  } = {},
 ) {
   const { request, isReady } = useApi()
 
@@ -284,7 +294,6 @@ export type UserInput = {
   email: string
   password?: string
   role: string
-  jobTitle?: string | null
   isActive?: boolean
 }
 
@@ -387,7 +396,14 @@ export function useAddActivityMetric() {
 }
 
 export function useRecords(
-  params: { activityId?: string; metricId?: string; page?: number; perPage?: number } = {},
+  params: {
+    activityId?: string
+    metricId?: string
+    from?: string
+    to?: string
+    page?: number
+    perPage?: number
+  } = {},
 ) {
   const { request, isReady } = useApi()
 

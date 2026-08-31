@@ -1,4 +1,4 @@
-export type UserRole = 'SUPER_ADMIN' | 'UNIVERSITY_ADMIN' | 'EDITOR' | 'VIEWER'
+export type UserRole = 'SUPER_ADMIN' | 'UNIVERSITY_ADMIN' | 'ACTION_MANAGER' | 'PROJECT_MANAGER'
 export type ActivityKind = 'PROJECT' | 'ACTION'
 export type ActivityStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED'
 export type MetricValueType = 'NUMBER' | 'INTEGER' | 'BOOLEAN' | 'TEXT'
@@ -61,7 +61,6 @@ export type AppUser = {
   name: string
   email: string
   role: UserRole
-  jobTitle: string | null
   avatarUrl: string | null
   isActive: boolean
   lastLoginAt: string | null
@@ -156,7 +155,6 @@ export type Activity = {
     id: string
     name: string
     email: string
-    jobTitle: string | null
     avatarUrl: string | null
   }[]
   university?: { id: string; slug: string; name: string; mapImageUrl: string | null }

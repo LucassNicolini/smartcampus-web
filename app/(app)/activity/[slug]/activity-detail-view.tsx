@@ -181,11 +181,8 @@ export function ActivityDetailView({ slug }: { slug: string }) {
             Responsáveis
           </span>
           {activity.responsibles.map((person) => (
-            <Badge key={person.id} variant="outline" className="gap-1.5">
+            <Badge key={person.id} variant="outline">
               {person.name}
-              {person.jobTitle ? (
-                <span className="text-muted-foreground">· {person.jobTitle}</span>
-              ) : null}
             </Badge>
           ))}
         </div>

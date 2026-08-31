@@ -1,10 +1,19 @@
 'use client'
 
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ListTree, Pencil, Plus, Sprout } from 'lucide-react'
+import { ListTree, Pencil, Plus, Search, Sprout } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -15,19 +24,54 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { CategoryIcon } from '@/components/shared/category-icon'
+import { DataPagination } from '@/components/shared/data-pagination'
 import { EmptyState } from '@/components/shared/empty-state'
+import { FilterBar, FilterField } from '@/components/shared/filter-bar'
 import { PageShell } from '@/components/shared/page-header'
+import { usePagedList } from '@/hooks/use-paged-list'
 import { useCategories } from '@/hooks/use-queries'
 import { formatNumber } from '@/lib/format'
 
 export function CategoryView() {
+  const [search, setSearch] = useState('')
+  const [situation, setSituation] = useState('all')
+  const [usage, setUsage] = useState('all')
+  const [origin, setOrigin] = useState('all')
+
   const categories = useCategories('all')
 
-  const list = [...(categories.data?.data ?? [])].sort((a, b) => {
-    if (a.isSystem !== b.isSystem) return a.isSystem ? 1 : -1
-    if (a.sdgNumber && b.sdgNumber) return a.sdgNumber - b.sdgNumber
-    return a.name.localeCompare(b.name)
-  })
+  const list = useMemo(() => {
+    const term = search.trim().toLowerCase()
+
+    return [...(categories.data?.data ?? [])]
+      .filter((category) => {
+        if (
+          term &&
+          !`${category.name} ${category.description ?? ''}`.toLowerCase().includes(term)
+        ) {
+          return false
+        }
+
+        if (situation === 'active' && !category.isActive) return false
+        if (situation === 'inactive' && category.isActive) return false
+
+        const total = category._count?.activities ?? 0
+        if (usage === 'with' && total === 0) return false
+        if (usage === 'without' && total > 0) return false
+
+        if (origin === 'system' && !category.isSystem) return false
+        if (origin === 'custom' && category.isSystem) return false
+
+        return true
+      })
+      .sort((a, b) => {
+        if (a.isSystem !== b.isSystem) return a.isSystem ? 1 : -1
+        if (a.sdgNumber && b.sdgNumber) return a.sdgNumber - b.sdgNumber
+        return a.name.localeCompare(b.name)
+      })
+  }, [categories.data, search, situation, usage, origin])
+
+  const paged = usePagedList(list)
 
   return (
     <PageShell
@@ -42,6 +86,60 @@ export function CategoryView() {
         </Button>
       }
     >
+      <FilterBar>
+        <FilterField label="Nome" htmlFor="category-search">
+          <div className="relative">
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input
+              id="category-search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar por nome ou descrição"
+              className="pl-9"
+            />
+          </div>
+        </FilterField>
+
+        <FilterField label="Situação" htmlFor="category-situation">
+          <Select value={situation} onValueChange={setSituation}>
+            <SelectTrigger id="category-situation" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as situações</SelectItem>
+              <SelectItem value="active">Apenas ativas</SelectItem>
+              <SelectItem value="inactive">Apenas inativas</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
+
+        <FilterField label="Uso" htmlFor="category-usage">
+          <Select value={usage} onValueChange={setUsage}>
+            <SelectTrigger id="category-usage" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas</SelectItem>
+              <SelectItem value="with">Apenas com atividades</SelectItem>
+              <SelectItem value="without">Apenas sem atividades</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
+
+        <FilterField label="Tipo" htmlFor="category-origin">
+          <Select value={origin} onValueChange={setOrigin}>
+            <SelectTrigger id="category-origin" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os tipos</SelectItem>
+              <SelectItem value="system">Padrão (ODS)</SelectItem>
+              <SelectItem value="custom">Criadas manualmente</SelectItem>
+            </SelectContent>
+          </Select>
+        </FilterField>
+      </FilterBar>
+
       <Card>
         <CardHeader>
           <CardTitle>Categorias disponíveis</CardTitle>
@@ -66,7 +164,7 @@ export function CategoryView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {list.map((category) => (
+                {paged.items.map((category) => (
                   <TableRow key={category.id}>
                     <TableCell>
                       {category.isSystem ? (
@@ -126,7 +224,7 @@ export function CategoryView() {
             <EmptyState
               icon={ListTree}
               title="Nenhuma categoria encontrada"
-              description="Crie categorias específicas da sua universidade para complementar os ODS."
+              description="Ajuste os filtros ou crie categorias específicas da sua universidade."
               action={
                 <Button asChild size="sm">
                   <Link href="/category/new">Cadastrar categoria</Link>
@@ -134,6 +232,17 @@ export function CategoryView() {
               }
             />
           )}
+
+          {list.length > 0 ? (
+            <DataPagination
+              className="mt-4"
+              page={paged.page}
+              totalPages={paged.totalPages}
+              total={paged.total}
+              itemLabel="categoria(s)"
+              onPageChange={paged.setPage}
+            />
+          ) : null}
         </CardContent>
       </Card>
     </PageShell>
