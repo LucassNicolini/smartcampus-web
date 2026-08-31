@@ -1,6 +1,12 @@
 import { apiRequest } from './api-client'
 
-export type UploadTarget = 'university-map' | 'university-logo' | 'category-icon' | 'activity-cover'
+export type UploadTarget =
+  | 'university-map'
+  | 'university-logo'
+  | 'university-login-image'
+  | 'university-favicon'
+  | 'category-icon'
+  | 'activity-cover'
 
 export type PresignResponse = {
   uploadUrl: string

@@ -13,8 +13,8 @@ const labels: Record<RealtimeStatus, string> = {
 
 const styles: Record<RealtimeStatus, string> = {
   idle: 'text-muted-foreground',
-  connecting: 'text-amber-600 dark:text-amber-400',
-  open: 'text-emerald-600 dark:text-emerald-400',
+  connecting: 'text-amber-600',
+  open: 'text-emerald-600',
   closed: 'text-destructive',
 }
 

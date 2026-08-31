@@ -43,31 +43,15 @@ export function useUniversity() {
   })
 }
 
+export type UniversityUpdateInput = Partial<Omit<University, '_count'>>
+
 export function useUpdateUniversity() {
   const { request } = useApi()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (body: Partial<University>) =>
+    mutationFn: (body: UniversityUpdateInput) =>
       request<University>('/universities/current', { method: 'PATCH', body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.university })
-      void queryClient.invalidateQueries({ queryKey: ['public'] })
-    },
-  })
-}
-
-export function useUpdateUniversityMap() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (body: {
-      mapImageUrl: string
-      mapImageWidth?: number
-      mapImageHeight?: number
-      mapDescription?: string
-    }) => request<University>('/universities/current/map', { method: 'PUT', body }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.university })
       void queryClient.invalidateQueries({ queryKey: ['public'] })
@@ -170,7 +154,7 @@ export type ActivityInput = {
   startDate?: string | null
   endDate?: string | null
   isPublic: boolean
-  responsibleId?: string | null
+  responsibleIds?: string[]
   categoryIds: string[]
   metrics?: ActivityMetricInput[]
 }
@@ -220,16 +204,13 @@ export function useUpdateActivityLocation() {
   })
 }
 
-export function useDeleteActivity() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
+export function useCategory(id: string) {
+  const { request, isReady } = useApi()
 
-  return useMutation({
-    mutationFn: (id: string) => request<void>(`/activities/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['activities'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-    },
+  return useQuery({
+    queryKey: queryKeys.category(id),
+    queryFn: () => request<Category>(`/categories/${id}`),
+    enabled: isReady && Boolean(id),
   })
 }
 
@@ -276,15 +257,13 @@ export function useUpdateCategory() {
   })
 }
 
-export function useDeleteCategory() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
+export function useUser(id: string) {
+  const { request, isReady } = useApi()
 
-  return useMutation({
-    mutationFn: (id: string) => request<void>(`/categories/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['categories'] })
-    },
+  return useQuery({
+    queryKey: queryKeys.user(id),
+    queryFn: () => request<AppUser>(`/users/${id}`),
+    enabled: isReady && Boolean(id),
   })
 }
 
@@ -335,18 +314,6 @@ export function useUpdateUser() {
   })
 }
 
-export function useDeleteUser() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id: string) => request<void>(`/users/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['users'] })
-    },
-  })
-}
-
 export function useMetricTemplates() {
   const { request, isReady } = useApi()
 
@@ -380,12 +347,13 @@ export function useCreateMetricTemplate() {
   })
 }
 
-export function useDeleteMetricTemplate() {
+export function useUpdateMetricTemplate() {
   const { request } = useApi()
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => request<void>(`/metrics/templates/${id}`, { method: 'DELETE' }),
+    mutationFn: ({ id, body }: { id: string; body: Partial<MetricTemplateInput> }) =>
+      request<MetricTemplate>(`/metrics/templates/${id}`, { method: 'PATCH', body }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['metric-templates'] })
     },
@@ -412,18 +380,6 @@ export function useAddActivityMetric() {
   return useMutation({
     mutationFn: ({ activityId, body }: { activityId: string; body: ActivityMetricInput }) =>
       request<ActivityMetric>(`/metrics/activity/${activityId}`, { method: 'POST', body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['activities'] })
-    },
-  })
-}
-
-export function useDeleteActivityMetric() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id: string) => request<void>(`/metrics/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['activities'] })
     },
@@ -463,20 +419,6 @@ export function useCreateRecord() {
   })
 }
 
-export function useDeleteRecord() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id: string) => request<void>(`/records/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['records'] })
-      void queryClient.invalidateQueries({ queryKey: ['activities'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-    },
-  })
-}
-
 export function useIngestTokens() {
   const { request, isReady } = useApi()
 
@@ -507,18 +449,6 @@ export function useRevokeIngestToken() {
   return useMutation({
     mutationFn: (id: string) =>
       request<IngestToken>(`/ingest-tokens/${id}/revoke`, { method: 'POST' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.ingestTokens })
-    },
-  })
-}
-
-export function useDeleteIngestToken() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id: string) => request<void>(`/ingest-tokens/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.ingestTokens })
     },

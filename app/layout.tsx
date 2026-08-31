@@ -21,7 +21,8 @@ export const metadata: Metadata = {
     template: '%s | Smart Campus',
   },
   description:
-    'Plataforma multi-institucional para gestão de projetos e ações de sustentabilidade em campi universitários',
+    'Plataforma de gestão de projetos e ações de sustentabilidade nos campi da universidade',
+  icons: { icon: '/brand/smart-campus-favicon.svg' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

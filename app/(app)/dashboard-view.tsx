@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import {
   Activity as ActivityIcon,
+  ArrowRight,
   CalendarClock,
   Database,
   MapPinned,
@@ -34,7 +35,7 @@ import { CategoryDistributionChart } from '@/components/charts/category-distribu
 import { RecordsTimelineChart } from '@/components/charts/records-timeline-chart'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
-import { PageHeader } from '@/components/shared/page-header'
+import { PageShell } from '@/components/shared/page-header'
 import { StatCard } from '@/components/shared/stat-card'
 import { useActivitiesMap, useDashboardOverview, useUniversity } from '@/hooks/use-queries'
 import {
@@ -53,6 +54,9 @@ const periodOptions = [
   { value: '90', label: 'Últimos 90 dias' },
 ]
 
+const PREVIEW_LIMIT = 5
+const RECORDS_PREVIEW_LIMIT = 6
+
 export function DashboardView() {
   const [days, setDays] = useState('30')
   const overview = useDashboardOverview(Number(days))
@@ -70,36 +74,38 @@ export function DashboardView() {
       badge: activity.locationLabel,
     }))
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Visão geral"
-        description={
-          university.data
-            ? `Indicadores de sustentabilidade de ${university.data.name}`
-            : 'Indicadores de sustentabilidade do campus'
-        }
-        actions={
-          <div className="flex items-center gap-2">
-            <Select value={days} onValueChange={setDays}>
-              <SelectTrigger className="w-44" size="sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {periodOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button asChild size="sm">
-              <Link href="/activity/new">Nova atividade</Link>
-            </Button>
-          </div>
-        }
-      />
+  const recentActivities = (overview.data?.recentActivities ?? []).slice(0, PREVIEW_LIMIT)
+  const recentRecords = (overview.data?.recentRecords ?? []).slice(0, RECORDS_PREVIEW_LIMIT)
+  const topCategories = overview.data?.topCategories ?? []
 
+  return (
+    <PageShell
+      title="Visão geral"
+      description={
+        university.data
+          ? `Indicadores de sustentabilidade de ${university.data.name}`
+          : 'Indicadores de sustentabilidade do campus'
+      }
+      actions={
+        <div className="flex items-center gap-2">
+          <Select value={days} onValueChange={setDays}>
+            <SelectTrigger className="w-44" size="sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {periodOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button asChild size="sm">
+            <Link href="/activity/new">Nova atividade</Link>
+          </Button>
+        </div>
+      }
+    >
       {overview.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
@@ -161,13 +167,45 @@ export function DashboardView() {
         <Card>
           <CardHeader>
             <CardTitle>Atividades por categoria</CardTitle>
-            <CardDescription>Distribuição pelos ODS e categorias próprias</CardDescription>
+            <CardDescription>
+              As {PREVIEW_LIMIT} categorias mais usadas. Clique em uma delas para ver os projetos
+              vinculados.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
             {overview.isLoading ? (
               <Skeleton className="aspect-[16/9] w-full" />
-            ) : overview.data && overview.data.topCategories.length > 0 ? (
-              <CategoryDistributionChart categories={overview.data.topCategories} />
+            ) : topCategories.length > 0 ? (
+              <>
+                <CategoryDistributionChart
+                  categories={topCategories}
+                  limit={PREVIEW_LIMIT}
+                  linkToActivities
+                />
+
+                <div className="flex flex-wrap gap-1.5">
+                  {topCategories.slice(0, PREVIEW_LIMIT).map((category) => (
+                    <Button key={category.id} asChild variant="outline" size="sm">
+                      <Link href={`/category/${category.id}/activity`}>
+                        <CategoryIcon category={category} size={18} />
+                        {category.sdgNumber ? `ODS ${category.sdgNumber}` : category.name}
+                        <span className="text-muted-foreground font-mono text-xs">
+                          {formatNumber(category.total)}
+                        </span>
+                      </Link>
+                    </Button>
+                  ))}
+                </div>
+
+                {topCategories.length > PREVIEW_LIMIT ? (
+                  <Button asChild variant="ghost" size="sm" className="w-full">
+                    <Link href="/category">
+                      Ver as {topCategories.length} categorias em uso
+                      <ArrowRight className="size-4" />
+                    </Link>
+                  </Button>
+                ) : null}
+              </>
             ) : (
               <EmptyState icon={ActivityIcon} title="Sem categorias em uso" />
             )}
@@ -210,22 +248,33 @@ export function DashboardView() {
           </CardHeader>
           <CardContent className="space-y-3">
             {overview.isLoading ? (
-              Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-12" />)
-            ) : overview.data && overview.data.recentRecords.length > 0 ? (
-              overview.data.recentRecords.map((record) => (
-                <div key={record.id} className="flex items-start justify-between gap-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{record.metric.label}</p>
-                    <p className="text-muted-foreground truncate text-xs">
-                      {record.activity?.title} · {formatRelative(record.recordedAt)}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-sm tabular-nums">
-                    {record.textValue ??
-                      formatValueWithUnit(record.numericValue, record.metric.unit)}
-                  </span>
-                </div>
+              Array.from({ length: RECORDS_PREVIEW_LIMIT }).map((_, index) => (
+                <Skeleton key={index} className="h-12" />
               ))
+            ) : recentRecords.length > 0 ? (
+              <>
+                {recentRecords.map((record) => (
+                  <div key={record.id} className="flex items-start justify-between gap-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{record.metric.label}</p>
+                      <p className="text-muted-foreground truncate text-xs">
+                        {record.activity?.title} · {formatRelative(record.recordedAt)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-sm tabular-nums">
+                      {record.textValue ??
+                        formatValueWithUnit(record.numericValue, record.metric.unit)}
+                    </span>
+                  </div>
+                ))}
+
+                <Button asChild variant="ghost" size="sm" className="w-full">
+                  <Link href="/record">
+                    Ver todos os registros
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              </>
             ) : (
               <EmptyState icon={CalendarClock} title="Nenhum registro ainda" />
             )}
@@ -234,14 +283,26 @@ export function DashboardView() {
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Atividades recentes</CardTitle>
-          <CardDescription>Últimos projetos e ações cadastrados</CardDescription>
+        <CardHeader className="flex-row items-center justify-between">
+          <div className="space-y-1">
+            <CardTitle>Atividades recentes</CardTitle>
+            <CardDescription>
+              Os {PREVIEW_LIMIT} últimos projetos e ações cadastrados
+            </CardDescription>
+          </div>
+          {overview.data && overview.data.totals.activities > PREVIEW_LIMIT ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/activity">
+                Ver as {formatNumber(overview.data.totals.activities)} atividades
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          ) : null}
         </CardHeader>
         <CardContent>
           {overview.isLoading ? (
             <Skeleton className="h-40 w-full" />
-          ) : overview.data && overview.data.recentActivities.length > 0 ? (
+          ) : recentActivities.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -254,7 +315,7 @@ export function DashboardView() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {overview.data.recentActivities.map((activity) => (
+                {recentActivities.map((activity) => (
                   <TableRow key={activity.id}>
                     <TableCell>
                       <Link
@@ -301,6 +362,6 @@ export function DashboardView() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }

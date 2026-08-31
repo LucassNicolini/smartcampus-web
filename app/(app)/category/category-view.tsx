@@ -1,132 +1,141 @@
 'use client'
 
-import { ListTree, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import Link from 'next/link'
+import { ListTree, Pencil, Plus, Sprout } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { CategoryFormDialog } from '@/components/category/category-form-dialog'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
-import { PageHeader } from '@/components/shared/page-header'
-import { useCategories, useDeleteCategory } from '@/hooks/use-queries'
-import { ApiError } from '@/lib/api-client'
+import { PageShell } from '@/components/shared/page-header'
+import { useCategories } from '@/hooks/use-queries'
 import { formatNumber } from '@/lib/format'
 
 export function CategoryView() {
   const categories = useCategories('all')
-  const deleteCategory = useDeleteCategory()
 
-  const system = (categories.data?.data ?? []).filter((category) => category.isSystem)
-  const custom = (categories.data?.data ?? []).filter((category) => !category.isSystem)
-
-  const remove = async (id: string, name: string) => {
-    if (!window.confirm(`Remover a categoria "${name}"?`)) return
-
-    try {
-      await deleteCategory.mutateAsync(id)
-      toast.success('Categoria removida.')
-    } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : 'Não foi possível remover.')
-    }
-  }
+  const list = [...(categories.data?.data ?? [])].sort((a, b) => {
+    if (a.isSystem !== b.isSystem) return a.isSystem ? 1 : -1
+    if (a.sdgNumber && b.sdgNumber) return a.sdgNumber - b.sdgNumber
+    return a.name.localeCompare(b.name)
+  })
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Categorias"
-        description="Os 17 Objetivos de Desenvolvimento Sustentável são padrão do sistema. A universidade pode criar categorias próprias."
-        actions={<CategoryFormDialog />}
-      />
-
+    <PageShell
+      title="Categorias"
+      description="Os 17 Objetivos de Desenvolvimento Sustentável são padrão do sistema e não podem ser alterados. A universidade pode criar categorias próprias."
+      actions={
+        <Button asChild>
+          <Link href="/category/new">
+            <Plus className="size-4" />
+            Nova categoria
+          </Link>
+        </Button>
+      }
+    >
       <Card>
         <CardHeader>
-          <CardTitle>Categorias da universidade</CardTitle>
+          <CardTitle>Categorias disponíveis</CardTitle>
           <CardDescription>
-            Disponíveis apenas para esta universidade, com imagem vetorial própria
+            Clique em Atividades para ver todos os projetos e ações vinculados à categoria
           </CardDescription>
         </CardHeader>
         <CardContent>
           {categories.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <Skeleton key={index} className="h-24" />
-              ))}
-            </div>
-          ) : custom.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {custom.map((category) => (
-                <div key={category.id} className="flex gap-3 rounded-xl border p-3">
-                  <CategoryIcon category={category} size={44} />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="truncate font-medium">{category.name}</p>
-                    <p className="text-muted-foreground line-clamp-2 text-xs">
-                      {category.description ?? 'Sem descrição'}
-                    </p>
-                    <p className="text-muted-foreground text-xs">
-                      {formatNumber(category._count?.activities ?? 0)} atividade(s)
-                    </p>
-                    <div className="flex gap-2 pt-1">
-                      <CategoryFormDialog category={category} />
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => void remove(category.id, category.name)}
-                      >
-                        <Trash2 className="size-4" />
-                        Remover
+            <Skeleton className="h-64 w-full" />
+          ) : list.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-20">Editar</TableHead>
+                  <TableHead>Categoria</TableHead>
+                  <TableHead>Origem</TableHead>
+                  <TableHead>Descrição</TableHead>
+                  <TableHead className="text-right">Atividades</TableHead>
+                  <TableHead>Situação</TableHead>
+                  <TableHead className="w-28" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {list.map((category) => (
+                  <TableRow key={category.id}>
+                    <TableCell>
+                      {category.isSystem ? (
+                        <span className="text-muted-foreground text-xs">Padrão</span>
+                      ) : (
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="icon-sm"
+                          aria-label="Editar categoria"
+                        >
+                          <Link href={`/category/${category.id}`}>
+                            <Pencil className="size-4" />
+                          </Link>
+                        </Button>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-2">
+                        <CategoryIcon category={category} size={28} />
+                        <span className="font-medium">{category.name}</span>
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {category.isSystem ? (
+                        <Badge variant="outline">ODS {category.sdgNumber}</Badge>
+                      ) : (
+                        <Badge variant="secondary">Própria</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground max-w-sm truncate text-xs">
+                      {category.description ?? '-'}
+                    </TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">
+                      {formatNumber(category._count?.activities ?? 0)}
+                    </TableCell>
+                    <TableCell>
+                      {category.isActive ? (
+                        <Badge variant="secondary">Ativa</Badge>
+                      ) : (
+                        <Badge variant="destructive">Inativa</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link href={`/category/${category.id}/activity`}>
+                          <Sprout className="size-4" />
+                          Atividades
+                        </Link>
                       </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           ) : (
             <EmptyState
               icon={ListTree}
-              title="Nenhuma categoria própria"
+              title="Nenhuma categoria encontrada"
               description="Crie categorias específicas da sua universidade para complementar os ODS."
-              action={<CategoryFormDialog />}
+              action={
+                <Button asChild size="sm">
+                  <Link href="/category/new">Cadastrar categoria</Link>
+                </Button>
+              }
             />
           )}
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Objetivos de Desenvolvimento Sustentável</CardTitle>
-          <CardDescription>
-            Categorias padrão do sistema, compartilhadas por todas as universidades
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {categories.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {Array.from({ length: 8 }).map((_, index) => (
-                <Skeleton key={index} className="h-20" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {system.map((category) => (
-                <div key={category.id} className="flex items-center gap-3 rounded-xl border p-3">
-                  <CategoryIcon category={category} size={44} />
-                  <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium">{category.name}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {formatNumber(category._count?.activities ?? 0)} atividade(s)
-                    </p>
-                  </div>
-                  <Badge variant="outline" className="shrink-0">
-                    {category.sdgNumber}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    </PageShell>
   )
 }

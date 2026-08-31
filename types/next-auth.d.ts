@@ -4,6 +4,7 @@ import type { UserRole } from '@/lib/types'
 declare module 'next-auth' {
   interface Session {
     accessToken: string
+    accessTokenExpiresAt: string
     user: {
       id: string
       slug: string
@@ -23,6 +24,7 @@ declare module 'next-auth' {
     universitySlug: string | null
     universityName: string | null
     accessToken: string
+    accessTokenExpiresAt: string
   }
 }
 
@@ -35,5 +37,6 @@ declare module '@auth/core/jwt' {
     universitySlug: string | null
     universityName: string | null
     accessToken: string
+    accessTokenExpiresAt: string
   }
 }

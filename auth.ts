@@ -11,6 +11,7 @@ const credentialsSchema = z.object({
 
 type LoginResponse = {
   token: string
+  expiresAt: string
   user: {
     id: string
     slug: string
@@ -61,6 +62,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           universitySlug: payload.university?.slug ?? null,
           universityName: payload.university?.name ?? null,
           accessToken: payload.token,
+          accessTokenExpiresAt: payload.expiresAt,
         }
       },
     }),
@@ -75,12 +77,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.universitySlug = user.universitySlug
         token.universityName = user.universityName
         token.accessToken = user.accessToken
+        token.accessTokenExpiresAt = user.accessTokenExpiresAt
+
+        return token
       }
+
+      const expiresAt = token.accessTokenExpiresAt
+        ? new Date(token.accessTokenExpiresAt).getTime()
+        : 0
+
+      if (!expiresAt || Date.now() >= expiresAt) return null
 
       return token
     },
     session: ({ session, token }) => {
       session.accessToken = token.accessToken
+      session.accessTokenExpiresAt = token.accessTokenExpiresAt
+      session.expires = new Date(token.accessTokenExpiresAt).toISOString() as typeof session.expires
       session.user.id = token.sub ?? session.user.id
       session.user.role = token.role
       session.user.slug = token.slug

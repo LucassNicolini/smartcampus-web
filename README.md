@@ -2,20 +2,20 @@
 
 Front-end do Smart Campus em **Next.js (App Router) + TypeScript + shadcn/ui**, com autenticação **Auth.js (NextAuth v5)**, buscas via **TanStack Query** e atualização em tempo real por **WebSocket**.
 
-A aplicação é multi-institucional: a universidade vem do token da sessão e todas as telas exibem apenas os dados dela.
+A universidade vem do token da sessão e todas as telas exibem apenas os dados dela.
 
 ## Stack
 
-| Camada        | Tecnologia                                             |
-| ------------- | ------------------------------------------------------ |
-| Framework     | Next.js 15 (App Router, Server e Client Components)     |
-| UI            | shadcn/ui (new-york) + Tailwind CSS v4 + lucide-react    |
-| Gráficos      | shadcn chart (Recharts)                                 |
-| Autenticação  | Auth.js v5 com provider Credentials + JWT               |
-| Dados         | TanStack Query v5 (cache, invalidação, sem refetch à toa) |
-| Formulários   | react-hook-form + Zod                                   |
-| Tempo real    | WebSocket nativo + invalidação das queries              |
-| Tema          | next-themes (claro/escuro)                              |
+| Camada       | Tecnologia                                                |
+| ------------ | --------------------------------------------------------- |
+| Framework    | Next.js 15 (App Router, Server e Client Components)       |
+| UI           | shadcn/ui (new-york) + Tailwind CSS v4 + lucide-react     |
+| Gráficos     | shadcn chart (Recharts)                                   |
+| Autenticação | Auth.js v5 (Credentials + JWT) expirando à meia-noite     |
+| Dados        | TanStack Query v5 (cache, invalidação, sem refetch à toa) |
+| Formulários  | react-hook-form + Zod + combobox (Popover + cmdk)         |
+| Tempo real   | WebSocket nativo + invalidação das queries                |
+| Navegação    | shadcn sidebar (bloco `sidebar-07`, recolhe para ícones)  |
 
 ## Como rodar
 
@@ -29,39 +29,49 @@ A API precisa estar rodando (`http://localhost:3333`). O front sobe em `http://l
 
 Variáveis:
 
-| Variável                         | Uso                                                        |
-| -------------------------------- | ---------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`            | Base REST da API (`http://localhost:3333/api/v1`)          |
-| `NEXT_PUBLIC_WS_URL`             | Endpoint do WebSocket (`ws://localhost:3333/ws`)           |
-| `NEXT_PUBLIC_DEFAULT_UNIVERSITY` | Slug usado pelo atalho `/map`                               |
-| `NEXT_PUBLIC_R2_PUBLIC_URL`      | Domínio público do bucket R2 (libera o host em `next/image`) |
-| `API_URL`                        | Base usada no servidor pelo Auth.js ao validar o login      |
-| `AUTH_SECRET`                    | Segredo do Auth.js (`npx auth secret`)                      |
+| Variável                    | Uso                                                          |
+| --------------------------- | ------------------------------------------------------------ |
+| `NEXT_PUBLIC_API_URL`       | Base REST da API (`http://localhost:3333/api/v1`)            |
+| `NEXT_PUBLIC_WS_URL`        | Endpoint do WebSocket (`ws://localhost:3333/ws`)             |
+| `NEXT_PUBLIC_R2_PUBLIC_URL` | Domínio público do bucket R2 (libera o host em `next/image`) |
+| `API_URL`                   | Base usada no servidor pelo Auth.js ao validar o login       |
+| `AUTH_SECRET`               | Segredo do Auth.js (`npx auth secret`)                       |
 
 ## Rotas
 
 ### Autenticadas
 
-| Rota               | Tela                                                                     |
-| ------------------ | ------------------------------------------------------------------------ |
-| `/`                | Dashboard da universidade: indicadores, gráficos, mapa e últimos registros |
-| `/activity`        | Lista de atividades com busca, tipo, status e filtro por categoria        |
-| `/activity/new`    | Cadastro de atividade: dados, pin no mapa, ODS e medições                 |
-| `/activity/[slug]` | Painel da atividade (gráficos), registros, medições, local e edição       |
-| `/category`        | Categorias próprias da universidade + os 17 ODS padrão                    |
-| `/metric`          | Catálogo de tipos de medição (chuva, energia, vento, resíduos...)         |
-| `/device`          | Tokens dos dispositivos IoT e exemplo de envio                            |
-| `/user`            | Equipe com acesso e seus perfis                                           |
-| `/university`      | Identidade da universidade e imagem do mapa do campus                     |
+| Rota                      | Tela                                                                       |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `/`                       | Dashboard da universidade: indicadores, gráficos, mapa e últimos registros |
+| `/activity`               | Lista de atividades com busca, tipo, status e filtro por categoria         |
+| `/activity/new`           | Cadastro de atividade: dados, pin no mapa, ODS e medições                  |
+| `/activity/[slug]`        | Painel da atividade (gráficos), registros, medições, local e informações   |
+| `/activity/[slug]/edit`   | Edição da atividade                                                        |
+| `/activity/[slug]/record` | Lançamento manual de um registro na atividade                              |
+| `/record`                 | Todos os registros, com filtro por atividade e paginação                   |
+| `/category`               | Grade com as categorias próprias + os 17 ODS padrão                        |
+| `/category/new`           | Cadastro de categoria própria                                              |
+| `/category/[id]`          | Edição da categoria própria                                                |
+| `/category/[id]/activity` | Atividades vinculadas à categoria                                          |
+| `/metric`                 | Catálogo de tipos de medição (chuva, energia, vento, resíduos...)          |
+| `/metric/new`             | Cadastro de tipo de medição                                                |
+| `/metric/[id]`            | Edição do tipo de medição                                                  |
+| `/device`                 | Tokens dos dispositivos IoT e exemplo de envio                             |
+| `/device/new`             | Cadastro de dispositivo (gera o token)                                     |
+| `/user`                   | Equipe com acesso e seus perfis                                            |
+| `/user/new`               | Cadastro de usuário                                                        |
+| `/user/[id]`              | Edição do usuário                                                          |
+| `/university`             | Dados institucionais, logo e imagem do mapa do campus                      |
 
 ### Públicas
 
-| Rota                                    | Tela                                                            |
-| --------------------------------------- | --------------------------------------------------------------- |
-| `/login`                                | Entrada por e-mail e senha                                      |
-| `/public/[university]/map`              | Mapa do campus com os pins das atividades, busca e filtros       |
-| `/public/[university]/activity/[slug]`  | Dashboard público da atividade com gráficos e registros          |
-| `/map`                                  | Atalho que redireciona para o mapa da universidade padrão        |
+| Rota                                   | Tela                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `/login`                               | Entrada por e-mail e senha                                                                             |
+| `/public/[university]/map`             | Mapa do campus com os pins das atividades, busca e filtros                                             |
+| `/public/[university]/activity/[slug]` | Dashboard público da atividade com gráficos e registros                                                |
+| `/map`                                 | Resolve as universidades pela API: uma redireciona direto para o mapa dela, mais de uma mostra a lista |
 
 O `middleware.ts` protege tudo que não está em `/login`, `/map` e `/public/*`, redirecionando para o login com `callbackUrl`.
 
@@ -70,7 +80,107 @@ O `middleware.ts` protege tudo que não está em `/login`, `/map` e `/public/*`,
 - Provider **Credentials**: o formulário envia e-mail e senha, o `authorize` chama `POST /auth/login` na API e recebe o JWT.
 - O token e os dados da universidade ficam no JWT da sessão (`strategy: 'jwt'`), acessíveis via `useSession()`.
 - Todas as chamadas autenticadas usam `useApi()`, que injeta `Authorization: Bearer <token>`.
-- Tipos da sessão estendidos em `types/next-auth.d.ts` (`role`, `universityId`, `universitySlug`, `accessToken`).
+- Tipos da sessão estendidos em `types/next-auth.d.ts` (`role`, `universityId`, `universitySlug`, `accessToken`, `accessTokenExpiresAt`).
+
+A sessão do front acompanha a expiração do token da API, que vence **à meia-noite do dia em que
+foi criado** (fuso da universidade). O `expiresAt` devolvido pelo login vira o `expires` da sessão;
+o callback `jwt` invalida a sessão quando esse horário passa e o `AppShell` manda o usuário para
+`/login`. Não há renovação automática: depois da virada do dia é preciso entrar novamente.
+
+Usuários criados pelo seed da API (mesma senha `smart@123456`):
+
+| Usuário                  | Perfil             |
+| ------------------------ | ------------------ |
+| `admin@smartcampus.dev`  | `UNIVERSITY_ADMIN` |
+| `editor@smartcampus.dev` | `EDITOR`           |
+| `viewer@smartcampus.dev` | `VIEWER`           |
+
+## Tela de login
+
+Baseada no bloco `login-04` do shadcn (`npx shadcn@latest add login-04`), com os ajustes do projeto:
+
+- formulário à esquerda, imagem do campus à direita (`public/brand/smart-campus-login.svg`);
+- logo acima do título (`public/brand/smart-campus-logo.svg`);
+- sem login social (Apple, Google e Meta foram removidos);
+- no lugar do "Sign up" fica o link **Ver o mapa público de projetos**;
+- ao clicar em **Entrar** aparece um toast de carregamento que vira sucesso ou erro;
+- validação com react-hook-form + Zod e mensagens em português.
+
+## Navegação e cabeçalho
+
+A navegação usa o bloco `sidebar-07` do shadcn (`npx shadcn@latest add sidebar-07`):
+
+- `components/layout/app-sidebar.tsx` — `Sidebar collapsible="icon"`, com a marca no topo, os grupos
+  **Acompanhamento** (dashboard, atividades, registros) e **Cadastros** (categorias, tipos de medição,
+  dispositivos, usuários, universidade), o atalho do mapa público e o menu do usuário no rodapé;
+- o botão do cabeçalho (`SidebarTrigger`) recolhe a barra para uma faixa de ícones com tooltip, e a
+  `SidebarRail` permite arrastar; no celular a barra abre como `Sheet`;
+- `components/layout/app-shell.tsx` monta `SidebarProvider` + `SidebarInset` e mantém a assinatura do
+  WebSocket (o status aparece no rodapé da barra).
+
+O **título e a descrição de cada tela vivem no cabeçalho** (`PageShell` / `PageHeader` em
+`components/shared/page-header.tsx`), junto das ações da tela — não dentro dos cards. Por exemplo, a
+tela da universidade mostra "Configuração da universidade" e "Dados institucionais, logo e o mapa do
+campus usado para marcar as atividades" no cabeçalho, e o formulário abaixo só tem os campos.
+
+## Tema
+
+A aplicação tem **apenas o tema claro**: o `next-themes`, o botão de alternar tema e os tokens
+`.dark` do `globals.css` foram removidos. O `dark` continua registrado como variante de classe
+(`@custom-variant dark (&:is(.dark *))`), então nenhum utilitário `dark:` dos componentes shadcn é
+aplicado, nem quando o sistema operacional está em modo escuro.
+
+## Telas de cadastro
+
+Nenhum cadastro acontece em modal: cada um tem a sua própria tela (`/category/new`, `/user/[id]`,
+`/activity/[slug]/record`, ...). O padrão de todas elas:
+
+- **um único botão** — _Adicionar ..._ ou _Modificar ..._ — que grava tudo (dados, imagens,
+  categorias, responsáveis, medições) em uma só ação; não existe botão Cancelar nem salvamento em
+  partes;
+- o botão fica **no topo da tela**, no cabeçalho, e não no fim do formulário: ele é ligado ao
+  `<form>` pelo atributo `form`, então funciona mesmo estando fora dele;
+- o formulário não repete textos explicativos: o título e a descrição da tela ficam no **cabeçalho**;
+- ao clicar, um **toast de carregamento** ("Cadastrando a categoria...") vira sucesso ou erro
+  (`lib/feedback.ts`, `submitWithToast`);
+- depois de gravar, o usuário **volta para a listagem** correspondente — a tela não fica aberta
+  esperando um novo cadastro. O registro de uma atividade volta para a tela da atividade.
+
+A tela **Universidade** segue a mesma regra: dados institucionais, logo e mapa são gravados juntos
+pelo botão _Modificar universidade_.
+
+## Grades e exclusão
+
+- Em toda grade a **primeira coluna é Editar**, com o link para a tela de edição do item.
+- **Não existe exclusão** em nenhuma tela: categorias, usuários, atividades, medições, registros e
+  tokens não podem ser apagados (a API também não expõe rotas `DELETE` para eles). Para retirar algo
+  de circulação use _Usuário ativo_ / _Categoria ativa_, o status da atividade ou _Revogar_ no token.
+- As 17 categorias dos ODS aparecem como **Padrão** na coluna Editar: são do sistema e não podem ser
+  alteradas — apenas consultadas em _Atividades_.
+
+## Limites do dashboard
+
+O dashboard mostra só as primeiras linhas de cada bloco e oferece um caminho para o resto:
+
+| Bloco                    | Mostra       | Botão                                      |
+| ------------------------ | ------------ | ------------------------------------------ |
+| Atividades recentes      | 5 atividades | _Ver as N atividades_ → `/activity`        |
+| Últimos registros        | 6 registros  | _Ver todos os registros_ → `/record`       |
+| Atividades por categoria | 5 categorias | _Ver as N categorias em uso_ → `/category` |
+
+Cada categoria do bloco _Atividades por categoria_ (barra do gráfico ou etiqueta) abre
+`/category/[id]/activity`, com todos os projetos e ações vinculados a ela. Na tela da atividade a aba
+**Registros** também mostra 6 e leva para `/record?activity=<id>` quando há mais.
+
+## Responsáveis da atividade
+
+Uma atividade pode ter **vários responsáveis**. O campo funciona igual ao de categorias
+(`components/activity/user-combobox.tsx`): abre um combobox com busca por nome, e-mail ou cargo,
+marca com check quem já foi escolhido e lista os selecionados como etiquetas removíveis abaixo do
+campo. A tela da atividade mostra os responsáveis em etiquetas com o cargo de cada um.
+
+No banco existe a tabela de junção `ActivityResponsible`; a API recebe e devolve
+`responsibleIds` / `responsibles`.
 
 ## Mapa do campus e pins
 
@@ -82,9 +192,12 @@ O `middleware.ts` protege tudo que não está em `/login`, `/map` e `/public/*`,
 ## Categorias e ODS
 
 - Os 17 ODS chegam da API como categorias de sistema e cada um tem imagem vetorial própria em `public/sdg/sdg-1.svg` ... `sdg-17.svg`.
+- No cadastro da atividade as categorias são escolhidas em um **combobox de seleção múltipla** (`components/activity/category-combobox.tsx`): quando a universidade não tem categorias próprias aparecem apenas os 17 ODS; ao criar categorias elas entram em um segundo grupo, abaixo dos ODS. O combobox tem busca, marca as escolhidas com check e lista as selecionadas como etiquetas removíveis.
 - Categorias próprias da universidade escolhem uma imagem da galeria (`public/icons/custom-*.svg`), uma URL ou um upload para o R2.
 - `npm run generate:icons` regenera os SVGs dos ODS e da galeria (`scripts/generate-sdg-icons.mjs`).
-- No mapa público o filtro de categorias fica na parte inferior: sem nenhuma selecionada aparecem todas as atividades da universidade; ao clicar, apenas as categorias marcadas.
+- No mapa público o filtro de categorias fica na parte inferior e lista **apenas as categorias que têm atividade** naquele mapa, com o total de cada uma — categoria sem atividade não aparece (nem os ODS não usados). Sem nenhuma selecionada aparecem todas as atividades da universidade; ao clicar, apenas as categorias marcadas. Quando nenhuma categoria tem atividade, a barra não é exibida.
+- A lista do filtro não muda enquanto o usuário filtra: os totais consideram todas as atividades públicas do mapa, então dá para trocar a seleção sem perder as opções.
+- A tela administrativa de atividades continua com todas as categorias no filtro, inclusive as sem uso.
 
 ## Tempo real
 
@@ -117,24 +230,24 @@ auth.ts                  configuração do Auth.js
 middleware.ts            proteção de rotas
 components/
   ui/                    componentes shadcn/ui
-  layout/                shell, sidebar, header, tema
+  layout/                shell (SidebarProvider) e sidebar
   map/                   mapa do campus e seletor de local
   charts/                gráficos de métrica, série e categorias
-  activity/              formulário, medições e registros
-  category/, auth/, filters/, shared/
+  activity/              formulário, tabela, comboboxes, medições e registros
+  category/, user/, metric/, device/, auth/, filters/, shared/
 hooks/                   use-api, use-queries, use-realtime
-lib/                     cliente HTTP, tipos, formatação, query keys, upload
-public/                  mapa de exemplo, ícones dos ODS e da galeria
+lib/                     cliente HTTP, tipos, formatação, query keys, upload, toasts de salvamento
+public/                  mapa de exemplo, ícones dos ODS e da galeria, marca de exemplo (brand/)
 scripts/                 gerador dos SVGs
 ```
 
 ## Scripts
 
-| Script                    | Descrição                          |
-| ------------------------- | ---------------------------------- |
-| `npm run dev`             | Ambiente de desenvolvimento         |
-| `npm run build`           | Build de produção                   |
-| `npm start`               | Servidor de produção                |
-| `npm run lint`            | ESLint (flat config) + Prettier      |
-| `npm run typecheck`       | `tsc --noEmit`                       |
-| `npm run generate:icons`  | Regenera os SVGs dos ODS e ícones    |
+| Script                   | Descrição                         |
+| ------------------------ | --------------------------------- |
+| `npm run dev`            | Ambiente de desenvolvimento       |
+| `npm run build`          | Build de produção                 |
+| `npm start`              | Servidor de produção              |
+| `npm run lint`           | ESLint (flat config) + Prettier   |
+| `npm run typecheck`      | `tsc --noEmit`                    |
+| `npm run generate:icons` | Regenera os SVGs dos ODS e ícones |

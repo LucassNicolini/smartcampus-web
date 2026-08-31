@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from 'recharts'
 import {
   ChartContainer,
@@ -18,12 +19,17 @@ export function CategoryDistributionChart({
   categories,
   limit = 8,
   className,
+  linkToActivities = false,
 }: {
   categories: DashboardOverview['topCategories']
   limit?: number
   className?: string
+  linkToActivities?: boolean
 }) {
+  const router = useRouter()
+
   const data = categories.slice(0, limit).map((category) => ({
+    id: category.id,
     name: category.sdgNumber ? `ODS ${category.sdgNumber}` : category.name,
     fullName: category.name,
     total: category.total,
@@ -52,7 +58,17 @@ export function CategoryDistributionChart({
             />
           }
         />
-        <Bar dataKey="total" radius={[0, 6, 6, 0]} barSize={18}>
+        <Bar
+          dataKey="total"
+          radius={[0, 6, 6, 0]}
+          barSize={18}
+          className={linkToActivities ? 'cursor-pointer' : undefined}
+          onClick={(entry: { id?: string; payload?: { id?: string } }) => {
+            const id = entry?.id ?? entry?.payload?.id
+            if (!linkToActivities || !id) return
+            router.push(`/category/${id}/activity`)
+          }}
+        >
           {data.map((entry) => (
             <Cell key={entry.name} fill={entry.color} />
           ))}

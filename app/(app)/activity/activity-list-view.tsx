@@ -2,9 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { MapPin, Search, Sprout, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
+import { Plus, Search, Sprout } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -16,27 +14,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { ActivityTable } from '@/components/activity/activity-table'
 import { CategoryFilterBar } from '@/components/filters/category-filter-bar'
-import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
-import { PageHeader } from '@/components/shared/page-header'
-import { useActivities, useCategories, useDeleteActivity } from '@/hooks/use-queries'
-import { ApiError } from '@/lib/api-client'
-import {
-  activityKindLabels,
-  activityStatusLabels,
-  activityStatusStyles,
-  formatDate,
-  formatNumber,
-} from '@/lib/format'
+import { PageShell } from '@/components/shared/page-header'
+import { useActivities, useCategories } from '@/hooks/use-queries'
+import { formatNumber } from '@/lib/format'
 
 export function ActivityListView() {
   const [search, setSearch] = useState('')
@@ -46,7 +29,6 @@ export function ActivityListView() {
   const [page, setPage] = useState(1)
 
   const categories = useCategories('all')
-  const deleteActivity = useDeleteActivity()
 
   const activities = useActivities({
     page,
@@ -68,33 +50,21 @@ export function ActivityListView() {
     total: category._count?.activities ?? 0,
   }))
 
-  const remove = async (id: string, title: string) => {
-    if (!window.confirm(`Remover a atividade "${title}"? Os registros também serão apagados.`)) {
-      return
-    }
-
-    try {
-      await deleteActivity.mutateAsync(id)
-      toast.success('Atividade removida.')
-    } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : 'Não foi possível remover.')
-    }
-  }
-
   const meta = activities.data?.meta
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Atividades"
-        description="Projetos e ações da universidade, com medições e localização no campus."
-        actions={
-          <Button asChild>
-            <Link href="/activity/new">Nova atividade</Link>
-          </Button>
-        }
-      />
-
+    <PageShell
+      title="Atividades"
+      description="Projetos e ações da universidade, com medições e localização no campus."
+      actions={
+        <Button asChild>
+          <Link href="/activity/new">
+            <Plus className="size-4" />
+            Nova atividade
+          </Link>
+        </Button>
+      }
+    >
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-60 flex-1">
@@ -166,87 +136,7 @@ export function ActivityListView() {
               ))}
             </div>
           ) : activities.data && activities.data.data.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Atividade</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Categorias</TableHead>
-                  <TableHead>Local</TableHead>
-                  <TableHead className="text-right">Medições</TableHead>
-                  <TableHead className="text-right">Registros</TableHead>
-                  <TableHead>Início</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {activities.data.data.map((activity) => (
-                  <TableRow key={activity.id}>
-                    <TableCell>
-                      <Link
-                        href={`/activity/${activity.slug}`}
-                        className="font-medium hover:underline"
-                      >
-                        {activity.title}
-                      </Link>
-                      {activity.summary ? (
-                        <p className="text-muted-foreground max-w-sm truncate text-xs">
-                          {activity.summary}
-                        </p>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>{activityKindLabels[activity.kind]}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className={activityStatusStyles[activity.status]}>
-                        {activityStatusLabels[activity.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        {activity.categories.slice(0, 4).map((category) => (
-                          <CategoryIcon key={category.id} category={category} size={22} />
-                        ))}
-                        {activity.categories.length > 4 ? (
-                          <span className="text-muted-foreground text-xs">
-                            +{activity.categories.length - 4}
-                          </span>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {activity.mapX !== null && activity.mapY !== null ? (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="size-3.5" />
-                          {activity.locationLabel ?? 'Marcado no mapa'}
-                        </span>
-                      ) : (
-                        'Sem pin'
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
-                      {activity.metrics.length}
-                    </TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">
-                      {formatNumber(activity._count?.records ?? 0)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {formatDate(activity.startDate)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => void remove(activity.id, activity.title)}
-                        aria-label="Remover atividade"
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <ActivityTable activities={activities.data.data} />
           ) : (
             <EmptyState
               icon={Sprout}
@@ -287,6 +177,6 @@ export function ActivityListView() {
           ) : null}
         </CardContent>
       </Card>
-    </div>
+    </PageShell>
   )
 }

@@ -11,7 +11,9 @@ export const queryKeys = {
   activityMetrics: (id: string) => ['activities', 'metrics', id] as const,
   records: (params?: unknown) => ['records', params ?? {}] as const,
   categories: (params?: unknown) => ['categories', params ?? {}] as const,
+  category: (id: string) => ['categories', 'detail', id] as const,
   users: (params?: unknown) => ['users', params ?? {}] as const,
+  user: (id: string) => ['users', 'detail', id] as const,
   metricTemplates: (params?: unknown) => ['metric-templates', params ?? {}] as const,
   ingestTokens: ['ingest-tokens'] as const,
   uploadsConfig: ['uploads', 'config'] as const,
@@ -31,13 +33,10 @@ export const queryKeys = {
 export const realtimeInvalidations: Record<string, string[][]> = {
   'record.created': [['activities'], ['records'], ['dashboard'], ['public']],
   'record.updated': [['activities'], ['records'], ['dashboard'], ['public']],
-  'record.deleted': [['activities'], ['records'], ['dashboard'], ['public']],
   'activity.created': [['activities'], ['dashboard'], ['public'], ['categories']],
   'activity.updated': [['activities'], ['dashboard'], ['public'], ['categories']],
-  'activity.deleted': [['activities'], ['dashboard'], ['public'], ['categories']],
   'metric.created': [['activities'], ['public']],
   'metric.updated': [['activities'], ['public']],
-  'metric.deleted': [['activities'], ['public']],
   'category.changed': [['categories'], ['public'], ['dashboard']],
   'university.updated': [['university'], ['public']],
 }

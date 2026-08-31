@@ -148,12 +148,17 @@ export type Activity = {
   startDate: string | null
   endDate: string | null
   isPublic: boolean
-  responsibleId: string | null
   createdAt: string
   updatedAt: string
   categories: Category[]
   metrics: ActivityMetric[]
-  responsible?: { id: string; name: string; email: string; avatarUrl: string | null } | null
+  responsibles: {
+    id: string
+    name: string
+    email: string
+    jobTitle: string | null
+    avatarUrl: string | null
+  }[]
   university?: { id: string; slug: string; name: string; mapImageUrl: string | null }
   _count?: { records: number }
 }

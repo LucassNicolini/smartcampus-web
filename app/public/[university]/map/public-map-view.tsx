@@ -20,7 +20,6 @@ import { CategoryFilterBar } from '@/components/filters/category-filter-bar'
 import { CampusMap } from '@/components/map/campus-map'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
-import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { usePublicActivities, usePublicCategories, usePublicUniversity } from '@/hooks/use-queries'
 import { activityKindLabels, activityStatusLabels, formatDate, formatNumber } from '@/lib/format'
 
@@ -35,6 +34,11 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
     search: search.trim() ? search.trim() : undefined,
     categories: categories.length > 0 ? categories : undefined,
   })
+
+  const filterCategories = useMemo(
+    () => (categoryList.data?.data ?? []).filter((category) => category.total > 0),
+    [categoryList.data],
+  )
 
   const pins = useMemo(
     () =>
@@ -84,7 +88,6 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
               </>
             )}
           </div>
-          <ThemeToggle />
           <Button asChild variant="outline" size="sm">
             <Link href="/login">Entrar</Link>
           </Button>
@@ -127,13 +130,13 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
 
         {categoryList.isLoading ? (
           <Skeleton className="h-28 w-full" />
-        ) : (
+        ) : filterCategories.length > 0 ? (
           <CategoryFilterBar
-            categories={categoryList.data?.data ?? []}
+            categories={filterCategories}
             selected={categories}
             onChange={setCategories}
           />
-        )}
+        ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(activities.data?.data ?? []).map((activity) => (

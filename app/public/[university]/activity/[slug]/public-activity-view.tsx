@@ -24,7 +24,6 @@ import {
 } from '@/components/ui/table'
 import { MetricChart } from '@/components/charts/metric-chart'
 import { CampusMap } from '@/components/map/campus-map'
-import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
 import { RealtimeBadge } from '@/components/shared/realtime-badge'
@@ -105,7 +104,6 @@ export function PublicActivityView({
             <p className="text-muted-foreground truncate text-xs">Painel público da atividade</p>
           </div>
           <RealtimeBadge status={status} className="hidden sm:inline-flex" />
-          <ThemeToggle />
         </div>
       </header>
 
