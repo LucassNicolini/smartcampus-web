@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { Check, ChevronsUpDown, Loader2, X } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -96,9 +96,6 @@ export function UserCombobox({
                         {isSelected ? <Check className="size-3" /> : null}
                       </span>
                       <Avatar className="size-6">
-                        {user.avatarUrl ? (
-                          <AvatarImage src={user.avatarUrl} alt={user.name} />
-                        ) : null}
                         <AvatarFallback className="text-[10px]">
                           {initials(user.name)}
                         </AvatarFallback>
@@ -121,7 +118,6 @@ export function UserCombobox({
           {selectedUsers.map((user) => (
             <Badge key={user.id} variant="secondary" className="gap-1.5 py-1 pr-1 pl-1.5">
               <Avatar className="size-4">
-                {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={user.name} /> : null}
                 <AvatarFallback className="text-[8px]">{initials(user.name)}</AvatarFallback>
               </Avatar>
               <span className="max-w-52 truncate">{user.name}</span>

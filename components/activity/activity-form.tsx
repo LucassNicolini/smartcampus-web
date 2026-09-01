@@ -370,8 +370,6 @@ export function ActivityForm({
           <CardContent>
             <MapLocationPicker
               imageUrl={university.data?.mapImageUrl}
-              imageWidth={university.data?.mapImageWidth}
-              imageHeight={university.data?.mapImageHeight}
               value={location}
               onChange={setLocation}
             />

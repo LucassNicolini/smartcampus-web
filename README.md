@@ -232,7 +232,8 @@ No banco existe a tabela de junção `ActivityResponsible`; a API recebe e devol
 - Na tela **Universidade** o logo e a imagem do mapa ficam lado a lado no card _Imagens_, e o mapa é
   exibido depois, em miniatura: **clicar nele abre o mapa em tela cheia** num diálogo responsivo (com
   os pins das atividades). As dimensões da imagem do mapa são medidas automaticamente no envio, então
-  não existem mais campos de largura e altura.
+  não existem mais campos de largura e altura — e essas colunas também saíram do banco: o `CampusMap`
+  mede a proporção da própria imagem quando ela carrega.
 
 ## Mapa do campus e pins
 

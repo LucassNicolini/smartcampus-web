@@ -115,8 +115,6 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
         ) : (
           <CampusMap
             imageUrl={university.data?.mapImageUrl}
-            imageWidth={university.data?.mapImageWidth}
-            imageHeight={university.data?.mapImageHeight}
             pins={pins}
             selectedId={selectedId}
             onSelect={setSelectedId}

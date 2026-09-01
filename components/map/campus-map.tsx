@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { MapPin } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -50,8 +50,6 @@ function PinTag({
 
 export function CampusMap({
   imageUrl,
-  imageWidth,
-  imageHeight,
   pins = [],
   draft,
   selectedId,
@@ -63,8 +61,6 @@ export function CampusMap({
   readOnly = false,
 }: {
   imageUrl?: string | null
-  imageWidth?: number | null
-  imageHeight?: number | null
   pins?: CampusMapPin[]
   draft?: MapPoint | null
   selectedId?: string | null
@@ -76,10 +72,17 @@ export function CampusMap({
   readOnly?: boolean
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null)
+
+  const source = imageUrl ?? FALLBACK_MAP_IMAGE
+
+  useEffect(() => {
+    setNaturalSize(null)
+  }, [source])
 
   const aspect =
-    imageWidth && imageHeight && imageWidth > 0 && imageHeight > 0
-      ? `${imageWidth} / ${imageHeight}`
+    naturalSize && naturalSize.width > 0 && naturalSize.height > 0
+      ? `${naturalSize.width} / ${naturalSize.height}`
       : '16 / 10'
 
   const handleClick = useCallback(
@@ -112,7 +115,14 @@ export function CampusMap({
       style={{ aspectRatio: aspect }}
     >
       <Image
-        src={imageUrl ?? FALLBACK_MAP_IMAGE}
+        src={source}
+        onLoad={(event) => {
+          const target = event.currentTarget
+
+          if (target.naturalWidth && target.naturalHeight) {
+            setNaturalSize({ width: target.naturalWidth, height: target.naturalHeight })
+          }
+        }}
         alt="Mapa do campus"
         fill
         sizes="(max-width: 1024px) 100vw, 1024px"

@@ -21,15 +21,10 @@ export type University = {
   acronym: string | null
   city: string | null
   state: string | null
-  country: string
   timezone: string
-  websiteUrl: string | null
   contactEmail: string | null
   logoUrl: string | null
-  primaryColor: string
   mapImageUrl: string | null
-  mapImageWidth: number | null
-  mapImageHeight: number | null
   mapDescription: string | null
   isActive: boolean
   createdAt: string
@@ -45,14 +40,9 @@ export type PublicUniversity = Pick<
   | 'acronym'
   | 'city'
   | 'state'
-  | 'country'
   | 'logoUrl'
-  | 'primaryColor'
   | 'mapImageUrl'
-  | 'mapImageWidth'
-  | 'mapImageHeight'
   | 'mapDescription'
-  | 'websiteUrl'
 >
 
 export type AppUser = {
@@ -61,7 +51,6 @@ export type AppUser = {
   name: string
   email: string
   role: UserRole
-  avatarUrl: string | null
   isActive: boolean
   lastLoginAt: string | null
   universityId: string | null
@@ -81,7 +70,6 @@ export type Category = {
   sdgNumber: number | null
   isSystem: boolean
   isActive: boolean
-  position: number
   createdAt: string
   updatedAt: string
   _count?: { activities: number }
@@ -111,8 +99,6 @@ export type ActivityMetric = {
   chartType: MetricChartType
   colorHex: string
   targetValue: number | null
-  isRequired: boolean
-  position: number
   _count?: { records: number }
 }
 
@@ -140,7 +126,6 @@ export type Activity = {
   description: string | null
   kind: ActivityKind
   status: ActivityStatus
-  coverImageUrl: string | null
   locationLabel: string | null
   mapX: number | null
   mapY: number | null
@@ -155,7 +140,6 @@ export type Activity = {
     id: string
     name: string
     email: string
-    avatarUrl: string | null
   }[]
   university?: { id: string; slug: string; name: string; mapImageUrl: string | null }
   _count?: { records: number }
@@ -168,7 +152,6 @@ export type MapActivity = {
   summary: string | null
   kind: ActivityKind
   status: ActivityStatus
-  coverImageUrl?: string | null
   locationLabel: string | null
   mapX: number | null
   mapY: number | null

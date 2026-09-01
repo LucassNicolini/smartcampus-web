@@ -1,6 +1,6 @@
 import { API_URL, ApiError } from './api-client'
 
-export type UploadTarget = 'university-map' | 'university-logo' | 'category-icon' | 'activity-cover'
+export type UploadTarget = 'university-map' | 'university-logo' | 'category-icon'
 
 export type UploadedFile = {
   key: string
@@ -26,9 +26,7 @@ export async function uploadFile(input: {
   })
 
   const payload = (await response.json().catch(() => null)) as
-    | UploadedFile
-    | { message?: string }
-    | null
+    UploadedFile | { message?: string } | null
 
   if (!response.ok || !payload || !('publicUrl' in payload)) {
     throw new ApiError(

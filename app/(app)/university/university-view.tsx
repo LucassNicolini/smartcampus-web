@@ -39,8 +39,6 @@ export function UniversityView() {
     contactEmail: '',
     logoUrl: '',
     mapImageUrl: '',
-    mapImageWidth: '',
-    mapImageHeight: '',
     mapDescription: '',
   })
 
@@ -55,32 +53,9 @@ export function UniversityView() {
       contactEmail: university.data.contactEmail ?? '',
       logoUrl: university.data.logoUrl ?? '',
       mapImageUrl: university.data.mapImageUrl ?? '',
-      mapImageWidth: university.data.mapImageWidth ? String(university.data.mapImageWidth) : '',
-      mapImageHeight: university.data.mapImageHeight ? String(university.data.mapImageHeight) : '',
       mapDescription: university.data.mapDescription ?? '',
     })
   }, [university.data])
-
-  const applyMapImage = (url: string) => {
-    setForm((current) => ({ ...current, mapImageUrl: url }))
-
-    if (!url) {
-      setForm((current) => ({ ...current, mapImageWidth: '', mapImageHeight: '' }))
-      return
-    }
-
-    const image = new window.Image()
-
-    image.onload = () => {
-      setForm((current) => ({
-        ...current,
-        mapImageWidth: image.naturalWidth ? String(image.naturalWidth) : '',
-        mapImageHeight: image.naturalHeight ? String(image.naturalHeight) : '',
-      }))
-    }
-
-    image.src = url
-  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -100,8 +75,6 @@ export function UniversityView() {
           contactEmail: form.contactEmail || null,
           logoUrl: form.logoUrl || null,
           mapImageUrl: form.mapImageUrl || null,
-          mapImageWidth: form.mapImageWidth ? Number(form.mapImageWidth) : null,
-          mapImageHeight: form.mapImageHeight ? Number(form.mapImageHeight) : null,
           mapDescription: form.mapDescription || null,
         }),
       { loading: 'Salvando a universidade...', success: 'Universidade atualizada.' },
@@ -258,7 +231,7 @@ export function UniversityView() {
               <Label>Imagem do mapa</Label>
               <ImageUploadField
                 value={form.mapImageUrl}
-                onChange={applyMapImage}
+                onChange={(url) => setForm({ ...form, mapImageUrl: url })}
                 target="university-map"
                 label="Selecionar mapa do campus"
                 hint="Prefira a proporção 16:10. Sem imagem, o sistema usa o mapa de exemplo."
@@ -296,8 +269,6 @@ export function UniversityView() {
                   >
                     <CampusMap
                       imageUrl={form.mapImageUrl || FALLBACK_MAP_IMAGE}
-                      imageWidth={form.mapImageWidth ? Number(form.mapImageWidth) : undefined}
-                      imageHeight={form.mapImageHeight ? Number(form.mapImageHeight) : undefined}
                       pins={pins}
                       emptyLabel="Nenhuma atividade marcada ainda"
                       readOnly
@@ -318,8 +289,6 @@ export function UniversityView() {
                   </DialogHeader>
                   <CampusMap
                     imageUrl={form.mapImageUrl || FALLBACK_MAP_IMAGE}
-                    imageWidth={form.mapImageWidth ? Number(form.mapImageWidth) : undefined}
-                    imageHeight={form.mapImageHeight ? Number(form.mapImageHeight) : undefined}
                     pins={pins}
                     emptyLabel="Nenhuma atividade marcada ainda"
                   />

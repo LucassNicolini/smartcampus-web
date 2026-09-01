@@ -344,8 +344,6 @@ export function ActivityDetailView({ slug }: { slug: string }) {
             <CardContent className="space-y-4">
               <CampusMap
                 imageUrl={university.data?.mapImageUrl}
-                imageWidth={university.data?.mapImageWidth}
-                imageHeight={university.data?.mapImageHeight}
                 pins={
                   location
                     ? [
@@ -365,8 +363,6 @@ export function ActivityDetailView({ slug }: { slug: string }) {
 
               <MapLocationPicker
                 imageUrl={university.data?.mapImageUrl}
-                imageWidth={university.data?.mapImageWidth}
-                imageHeight={university.data?.mapImageHeight}
                 value={location}
                 onChange={(value) => void saveLocation(value)}
                 triggerLabel={location ? 'Alterar local no mapa' : 'Marcar local no mapa'}

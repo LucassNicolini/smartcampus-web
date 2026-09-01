@@ -270,8 +270,6 @@ export function PublicActivityView({
                 <CardContent>
                   <CampusMap
                     imageUrl={university?.mapImageUrl}
-                    imageWidth={university?.mapImageWidth}
-                    imageHeight={university?.mapImageHeight}
                     pins={
                       activity.mapX !== null && activity.mapY !== null
                         ? [

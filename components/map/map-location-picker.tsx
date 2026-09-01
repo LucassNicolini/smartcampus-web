@@ -20,16 +20,12 @@ export type PickedLocation = { mapX: number; mapY: number; locationLabel: string
 
 export function MapLocationPicker({
   imageUrl,
-  imageWidth,
-  imageHeight,
   value,
   onChange,
   triggerLabel = 'Marcar no mapa do campus',
   disabled,
 }: {
   imageUrl?: string | null
-  imageWidth?: number | null
-  imageHeight?: number | null
   value: PickedLocation | null
   onChange: (value: PickedLocation | null) => void
   triggerLabel?: string
@@ -74,8 +70,6 @@ export function MapLocationPicker({
 
           <CampusMap
             imageUrl={imageUrl}
-            imageWidth={imageWidth}
-            imageHeight={imageHeight}
             draft={draft}
             onPick={setDraft}
             emptyLabel="Clique para marcar o local"

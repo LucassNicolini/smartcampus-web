@@ -18,7 +18,6 @@ type LoginResponse = {
     name: string
     email: string
     role: UserRole
-    avatarUrl: string | null
   }
   university: { id: string; slug: string; name: string; primaryColor: string } | null
 }
@@ -53,7 +52,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: payload.user.id,
           name: payload.user.name,
           email: payload.user.email,
-          image: payload.user.avatarUrl,
           slug: payload.user.slug,
           role: payload.user.role,
           universityId: payload.university?.id ?? null,
