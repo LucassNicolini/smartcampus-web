@@ -109,6 +109,9 @@ Baseada no bloco `login-04` do shadcn (`npx shadcn@latest add login-04`), com os
 - sem login social (Apple, Google e Meta foram removidos);
 - no lugar do "Sign up" fica o link **Ver o mapa público de projetos**;
 - ao clicar em **Entrar** aparece um toast de carregamento que vira sucesso ou erro;
+- o envio valida de verdade: além da resposta do `signIn`, o formulário confirma a sessão com
+  `getSession()` antes de comemorar, e só então navega — com `window.location.assign`, e não com o
+  roteador do Next, para não cair em RSC já cacheado e voltar para o login;
 - validação com react-hook-form + Zod e mensagens em português.
 
 ## Navegação e cabeçalho
@@ -214,6 +217,23 @@ campo. A tela da atividade mostra os responsáveis em etiquetas com o cargo de c
 No banco existe a tabela de junção `ActivityResponsible`; a API recebe e devolve
 `responsibleIds` / `responsibles`.
 
+## Datas e imagens nos formulários
+
+- Nenhum campo de data usa o seletor nativo do navegador: filtros de período usam o **Range Calendar**
+  e campos de uma data usam o **Calendar** do shadcn, em português
+  (`components/shared/date-range-picker.tsx` e `components/shared/date-picker.tsx`, sobre
+  `components/ui/calendar.tsx`). No registro manual a data vem do Calendar e a hora de um campo ao lado.
+- Nenhum campo de imagem pede caminho: `components/shared/image-upload-field.tsx` mostra a prévia,
+  e é a **própria prévia que abre o seletor de arquivos** do computador — não há botão de trocar. Ao
+  escolher, o arquivo sobe na hora (`POST /uploads/file`) com toast de carregamento e a URL devolvida
+  é gravada no cadastro. Para tirar a imagem existe um **X no canto superior direito** do quadro, que
+  deixa o cadastro sem logo ou sem mapa. Vale para o logo e o mapa da universidade e para a imagem da
+  categoria — e funciona sem o R2 configurado, porque a API grava em disco e serve em `/uploads`.
+- Na tela **Universidade** o logo e a imagem do mapa ficam lado a lado no card _Imagens_, e o mapa é
+  exibido depois, em miniatura: **clicar nele abre o mapa em tela cheia** num diálogo responsivo (com
+  os pins das atividades). As dimensões da imagem do mapa são medidas automaticamente no envio, então
+  não existem mais campos de largura e altura.
+
 ## Mapa do campus e pins
 
 - `components/map/campus-map.tsx` renderiza a imagem do mapa e posiciona os pins com `left: x%` / `top: y%`, o que mantém a marcação correta em qualquer resolução.
@@ -246,9 +266,12 @@ Resultado: quando um sensor envia uma medição, o dashboard (interno e público
 
 Todas as leituras passam pelo TanStack Query (`hooks/use-queries.ts`) com `staleTime` de 60 s e sem refetch ao focar a janela. As mutações e os eventos de WebSocket invalidam apenas os prefixos relacionados, evitando buscas desnecessárias.
 
-## Upload de imagens (R2)
+## Upload de imagens
 
-`lib/upload.ts` pede uma URL pré-assinada à API (`POST /uploads/presign`) e envia o arquivo direto para o bucket. Enquanto as variáveis `R2_*` não estiverem preenchidas na API, os campos de upload aparecem desabilitados com aviso e a aplicação segue usando URLs/imagens locais.
+`lib/upload.ts` manda o arquivo escolhido para `POST /uploads/file` e recebe a URL pública. Com as
+variáveis `R2_*` preenchidas na API o arquivo vai para o bucket Cloudflare R2; sem elas, a própria API
+grava em disco e serve em `/uploads`, então o upload funciona em desenvolvimento sem configuração
+nenhuma.
 
 ## Estrutura
 

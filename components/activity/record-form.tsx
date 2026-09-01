@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useCreateRecord } from '@/hooks/use-queries'
+import { DatePicker } from '@/components/shared/date-picker'
 import { PageShell } from '@/components/shared/page-header'
 import { submitWithToast } from '@/lib/feedback'
 import type { ActivityMetric } from '@/lib/types'
@@ -37,7 +38,8 @@ export function RecordForm({
   const router = useRouter()
   const [metricId, setMetricId] = useState(metrics[0]?.id ?? '')
   const [value, setValue] = useState('')
-  const [recordedAt, setRecordedAt] = useState('')
+  const [recordedDate, setRecordedDate] = useState('')
+  const [recordedTime, setRecordedTime] = useState('')
   const [note, setNote] = useState('')
 
   const createRecord = useCreateRecord()
@@ -74,7 +76,9 @@ export function RecordForm({
           activityId,
           metricId: metric.id,
           value: parsedValue,
-          recordedAt: recordedAt ? new Date(recordedAt).toISOString() : undefined,
+          recordedAt: recordedDate
+            ? new Date(`${recordedDate}T${recordedTime || '00:00'}:00`).toISOString()
+            : undefined,
           note: note.trim() ? note.trim() : null,
         }),
       {
@@ -152,15 +156,26 @@ export function RecordForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="record-date">Data e hora da medição</Label>
-              <Input
-                id="record-date"
-                type="datetime-local"
-                value={recordedAt}
-                onChange={(event) => setRecordedAt(event.target.value)}
-              />
+              <Label htmlFor="record-date">Data da medição</Label>
+              <div className="flex gap-2">
+                <DatePicker
+                  id="record-date"
+                  value={recordedDate}
+                  onChange={setRecordedDate}
+                  placeholder="Agora"
+                  className="flex-1"
+                />
+                <Input
+                  id="record-time"
+                  type="time"
+                  value={recordedTime}
+                  onChange={(event) => setRecordedTime(event.target.value)}
+                  className="w-28"
+                  aria-label="Hora da medição"
+                />
+              </div>
               <p className="text-muted-foreground text-xs">
-                Deixe em branco para usar a data e hora atuais.
+                Deixe em branco para usar a data e a hora atuais.
               </p>
             </div>
 

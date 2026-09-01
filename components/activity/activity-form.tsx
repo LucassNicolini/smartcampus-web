@@ -23,6 +23,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { CategoryCombobox } from '@/components/activity/category-combobox'
 import { UserCombobox } from '@/components/activity/user-combobox'
 import { MapLocationPicker, type PickedLocation } from '@/components/map/map-location-picker'
+import { DatePicker } from '@/components/shared/date-picker'
 import { PageShell } from '@/components/shared/page-header'
 import {
   useCategories,
@@ -290,12 +291,22 @@ export function ActivityForm({
 
             <div className="space-y-2">
               <Label htmlFor="startDate">Início</Label>
-              <Input id="startDate" type="date" {...register('startDate')} />
+              <DatePicker
+                id="startDate"
+                value={watch('startDate') ?? ''}
+                onChange={(value) => setValue('startDate', value)}
+                placeholder="Sem data de início"
+              />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="endDate">Encerramento</Label>
-              <Input id="endDate" type="date" {...register('endDate')} />
+              <DatePicker
+                id="endDate"
+                value={watch('endDate') ?? ''}
+                onChange={(value) => setValue('endDate', value)}
+                placeholder="Sem data de encerramento"
+              />
             </div>
 
             <div className="flex items-center justify-between rounded-lg border px-3 py-2 md:col-span-2">

@@ -3,10 +3,10 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { signIn } from 'next-auth/react'
+import { getSession, signIn } from 'next-auth/react'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
@@ -24,7 +24,6 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export function LoginForm({ className }: { className?: string }) {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const callbackUrl = searchParams.get('callbackUrl') ?? '/'
   const [formError, setFormError] = useState<string | null>(null)
@@ -43,21 +42,35 @@ export function LoginForm({ className }: { className?: string }) {
 
     const toastId = toast.loading('Entrando...')
 
-    const result = await signIn('credentials', {
-      email: values.email,
-      password: values.password,
-      redirect: false,
-    })
-
-    if (!result || result.error) {
-      setFormError('E-mail ou senha inválidos.')
-      toast.error('E-mail ou senha inválidos.', { id: toastId })
-      return
+    const fail = (message: string) => {
+      setFormError(message)
+      toast.error(message, { id: toastId })
     }
 
-    toast.success('Bem-vindo ao Smart Campus.', { id: toastId })
-    router.replace(callbackUrl)
-    router.refresh()
+    try {
+      const result = await signIn('credentials', {
+        email: values.email,
+        password: values.password,
+        redirect: false,
+      })
+
+      if (!result || result.error) {
+        fail('E-mail ou senha inválidos.')
+        return
+      }
+
+      const session = await getSession()
+
+      if (!session?.user) {
+        fail('Não foi possível iniciar a sessão. Tente entrar novamente.')
+        return
+      }
+
+      toast.success('Bem-vindo ao Smart Campus.', { id: toastId })
+      window.location.assign(callbackUrl.startsWith('/') ? callbackUrl : '/')
+    } catch {
+      fail('Não foi possível falar com o servidor. Tente novamente.')
+    }
   })
 
   return (

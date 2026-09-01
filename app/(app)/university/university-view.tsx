@@ -1,43 +1,41 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
-import { ExternalLink, Loader2, Upload } from 'lucide-react'
+import { ExternalLink, Loader2, Maximize2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { CampusMap, FALLBACK_MAP_IMAGE } from '@/components/map/campus-map'
+import { ImageUploadField } from '@/components/shared/image-upload-field'
 import { PageShell } from '@/components/shared/page-header'
-import { useApi } from '@/hooks/use-api'
-import {
-  useActivitiesMap,
-  useUniversity,
-  useUpdateUniversity,
-  useUploadsConfig,
-} from '@/hooks/use-queries'
+import { useActivitiesMap, useUniversity, useUpdateUniversity } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
 import { formatNumber } from '@/lib/format'
-import { uploadFile } from '@/lib/upload'
 
 export function UniversityView() {
   const university = useUniversity()
-  const uploads = useUploadsConfig()
   const map = useActivitiesMap()
   const updateUniversity = useUpdateUniversity()
-  const { token } = useApi()
 
   const [form, setForm] = useState({
     name: '',
     acronym: '',
     city: '',
     state: '',
-    websiteUrl: '',
     contactEmail: '',
     logoUrl: '',
     mapImageUrl: '',
@@ -45,7 +43,6 @@ export function UniversityView() {
     mapImageHeight: '',
     mapDescription: '',
   })
-  const [uploading, setUploading] = useState<'logo' | 'map' | null>(null)
 
   useEffect(() => {
     if (!university.data) return
@@ -55,7 +52,6 @@ export function UniversityView() {
       acronym: university.data.acronym ?? '',
       city: university.data.city ?? '',
       state: university.data.state ?? '',
-      websiteUrl: university.data.websiteUrl ?? '',
       contactEmail: university.data.contactEmail ?? '',
       logoUrl: university.data.logoUrl ?? '',
       mapImageUrl: university.data.mapImageUrl ?? '',
@@ -65,30 +61,25 @@ export function UniversityView() {
     })
   }, [university.data])
 
-  const handleUpload = async (file: File | undefined, target: 'logo' | 'map') => {
-    if (!file) return
+  const applyMapImage = (url: string) => {
+    setForm((current) => ({ ...current, mapImageUrl: url }))
 
-    setUploading(target)
-
-    const result = await submitWithToast(
-      () =>
-        uploadFile({
-          file,
-          target: target === 'logo' ? 'university-logo' : 'university-map',
-          token,
-        }),
-      { loading: 'Enviando a imagem...', success: 'Imagem enviada. Salve para aplicar.' },
-    )
-
-    if (result.ok) {
-      setForm((current) =>
-        target === 'logo'
-          ? { ...current, logoUrl: result.data }
-          : { ...current, mapImageUrl: result.data },
-      )
+    if (!url) {
+      setForm((current) => ({ ...current, mapImageWidth: '', mapImageHeight: '' }))
+      return
     }
 
-    setUploading(null)
+    const image = new window.Image()
+
+    image.onload = () => {
+      setForm((current) => ({
+        ...current,
+        mapImageWidth: image.naturalWidth ? String(image.naturalWidth) : '',
+        mapImageHeight: image.naturalHeight ? String(image.naturalHeight) : '',
+      }))
+    }
+
+    image.src = url
   }
 
   const submit = async (event: React.FormEvent) => {
@@ -106,7 +97,6 @@ export function UniversityView() {
           acronym: form.acronym || null,
           city: form.city || null,
           state: form.state || null,
-          websiteUrl: form.websiteUrl || null,
           contactEmail: form.contactEmail || null,
           logoUrl: form.logoUrl || null,
           mapImageUrl: form.mapImageUrl || null,
@@ -205,15 +195,6 @@ export function UniversityView() {
                   onChange={(event) => setForm({ ...form, state: event.target.value })}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="websiteUrl">Site</Label>
-                <Input
-                  id="websiteUrl"
-                  value={form.websiteUrl}
-                  onChange={(event) => setForm({ ...form, websiteUrl: event.target.value })}
-                  placeholder="https://www.universidade.edu.br"
-                />
-              </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="contactEmail">E-mail de contato</Label>
                 <Input
@@ -258,53 +239,32 @@ export function UniversityView() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Logo</CardTitle>
+            <CardTitle>Imagens</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+          <CardContent className="grid gap-6 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="logoUrl">URL do logo</Label>
-              <Input
-                id="logoUrl"
+              <Label>Logo</Label>
+              <ImageUploadField
                 value={form.logoUrl}
-                onChange={(event) => setForm({ ...form, logoUrl: event.target.value })}
-                placeholder="/brand/smart-campus-logo.svg"
+                onChange={(url) => setForm({ ...form, logoUrl: url })}
+                target="university-logo"
+                label="Selecionar logo"
+                hint="Aparece no topo do sistema. Prefira PNG ou SVG com fundo transparente."
+                previewClassName="h-20 w-40"
               />
-              {uploads.data?.enabled ? (
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="logoFile"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                    onChange={(event) => void handleUpload(event.target.files?.[0], 'logo')}
-                    className="max-w-md"
-                    disabled={uploading !== null}
-                  />
-                  {uploading === 'logo' ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Upload className="size-4" />
-                  )}
-                </div>
-              ) : (
-                <p className="text-muted-foreground text-xs">
-                  Upload desabilitado: preencha as variáveis R2 no <code>.env</code> da API para
-                  enviar imagens.
-                </p>
-              )}
             </div>
 
-            {form.logoUrl ? (
-              <div className="bg-muted flex h-24 w-48 items-center justify-center rounded-lg border p-3">
-                <Image
-                  src={form.logoUrl}
-                  alt={form.name}
-                  width={180}
-                  height={60}
-                  className="h-full w-auto object-contain"
-                  unoptimized
-                />
-              </div>
-            ) : null}
+            <div className="space-y-2">
+              <Label>Imagem do mapa</Label>
+              <ImageUploadField
+                value={form.mapImageUrl}
+                onChange={applyMapImage}
+                target="university-map"
+                label="Selecionar mapa do campus"
+                hint="Prefira a proporção 16:10. Sem imagem, o sistema usa o mapa de exemplo."
+                previewClassName="h-20 w-32"
+              />
+            </div>
           </CardContent>
         </Card>
 
@@ -312,83 +272,62 @@ export function UniversityView() {
           <CardHeader>
             <CardTitle>Mapa do campus</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <CampusMap
-              imageUrl={form.mapImageUrl || FALLBACK_MAP_IMAGE}
-              imageWidth={form.mapImageWidth ? Number(form.mapImageWidth) : undefined}
-              imageHeight={form.mapImageHeight ? Number(form.mapImageHeight) : undefined}
-              pins={pins}
-              emptyLabel="Nenhuma atividade marcada ainda"
-            />
+          <CardContent className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="mapDescription">Descrição do mapa</Label>
+              <Textarea
+                id="mapDescription"
+                rows={2}
+                value={form.mapDescription}
+                onChange={(event) => setForm({ ...form, mapDescription: event.target.value })}
+                placeholder="Mapa do campus sede com blocos acadêmicos e áreas verdes"
+              />
+            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="mapImageUrl">URL da imagem do mapa</Label>
-                <Input
-                  id="mapImageUrl"
-                  value={form.mapImageUrl}
-                  onChange={(event) => setForm({ ...form, mapImageUrl: event.target.value })}
-                  placeholder="/campus-map.svg"
-                />
-                <p className="text-muted-foreground text-xs">
-                  A imagem de exemplo <code className="font-mono">/campus-map.svg</code> acompanha o
-                  projeto. Ao configurar o bucket R2, envie o mapa real do campus.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="mapImageWidth">Largura (px)</Label>
-                <Input
-                  id="mapImageWidth"
-                  type="number"
-                  value={form.mapImageWidth}
-                  onChange={(event) => setForm({ ...form, mapImageWidth: event.target.value })}
-                  placeholder="1600"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="mapImageHeight">Altura (px)</Label>
-                <Input
-                  id="mapImageHeight"
-                  type="number"
-                  value={form.mapImageHeight}
-                  onChange={(event) => setForm({ ...form, mapImageHeight: event.target.value })}
-                  placeholder="1000"
-                />
-              </div>
-
-              <div className="space-y-2 sm:col-span-2">
-                <Label htmlFor="mapDescription">Descrição do mapa</Label>
-                <Textarea
-                  id="mapDescription"
-                  rows={2}
-                  value={form.mapDescription}
-                  onChange={(event) => setForm({ ...form, mapDescription: event.target.value })}
-                  placeholder="Mapa do campus sede com blocos acadêmicos e áreas verdes"
-                />
-              </div>
-
-              {uploads.data?.enabled ? (
-                <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="mapFile">Enviar nova imagem para o bucket R2</Label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id="mapFile"
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      onChange={(event) => void handleUpload(event.target.files?.[0], 'map')}
-                      className="max-w-md"
-                      disabled={uploading !== null}
+            <div className="space-y-2">
+              <Label>Mapa atual</Label>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    className="hover:border-primary/60 focus-visible:ring-ring relative block w-full max-w-sm cursor-pointer overflow-hidden rounded-lg border transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    title="Clique para ver o mapa em tela cheia"
+                  >
+                    <CampusMap
+                      imageUrl={form.mapImageUrl || FALLBACK_MAP_IMAGE}
+                      imageWidth={form.mapImageWidth ? Number(form.mapImageWidth) : undefined}
+                      imageHeight={form.mapImageHeight ? Number(form.mapImageHeight) : undefined}
+                      pins={pins}
+                      emptyLabel="Nenhuma atividade marcada ainda"
+                      readOnly
+                      className="pointer-events-none rounded-none border-0"
                     />
-                    {uploading === 'map' ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Upload className="size-4" />
-                    )}
+                    <span className="bg-background/85 text-muted-foreground absolute right-2 bottom-2 flex items-center gap-1 rounded-md px-2 py-1 text-xs shadow-sm">
+                      <Maximize2 className="size-3.5" />
+                      Ampliar
+                    </span>
                   </div>
-                </div>
-              ) : null}
+                </DialogTrigger>
+                <DialogContent className="w-[min(96vw,72rem)] sm:max-w-none">
+                  <DialogHeader>
+                    <DialogTitle>Mapa do campus</DialogTitle>
+                    <DialogDescription>
+                      {formatNumber(pins.length)} atividade(s) marcada(s) no mapa
+                    </DialogDescription>
+                  </DialogHeader>
+                  <CampusMap
+                    imageUrl={form.mapImageUrl || FALLBACK_MAP_IMAGE}
+                    imageWidth={form.mapImageWidth ? Number(form.mapImageWidth) : undefined}
+                    imageHeight={form.mapImageHeight ? Number(form.mapImageHeight) : undefined}
+                    pins={pins}
+                    emptyLabel="Nenhuma atividade marcada ainda"
+                  />
+                </DialogContent>
+              </Dialog>
+              <p className="text-muted-foreground text-xs">
+                Clique no mapa para abrir em tela cheia.
+              </p>
             </div>
           </CardContent>
         </Card>

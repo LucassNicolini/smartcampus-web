@@ -6,7 +6,6 @@ import { useSearchParams } from 'next/navigation'
 import { Database } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -24,6 +23,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { DataPagination, PAGE_SIZE } from '@/components/shared/data-pagination'
+import { DateRangePicker } from '@/components/shared/date-range-picker'
 import { EmptyState } from '@/components/shared/empty-state'
 import { FilterBar, FilterField } from '@/components/shared/filter-bar'
 import { PageShell } from '@/components/shared/page-header'
@@ -83,27 +83,16 @@ export function RecordListView() {
           </Select>
         </FilterField>
 
-        <FilterField label="Data inicial" htmlFor="record-from">
-          <Input
-            id="record-from"
-            type="date"
-            value={from}
-            onChange={(event) => {
-              setFrom(event.target.value)
+        <FilterField label="Data inicial e final" htmlFor="record-period" className="sm:col-span-2">
+          <DateRangePicker
+            id="record-period"
+            value={{ from, to }}
+            onChange={(range) => {
+              setFrom(range.from)
+              setTo(range.to)
               setPage(1)
             }}
-          />
-        </FilterField>
-
-        <FilterField label="Data final" htmlFor="record-to">
-          <Input
-            id="record-to"
-            type="date"
-            value={to}
-            onChange={(event) => {
-              setTo(event.target.value)
-              setPage(1)
-            }}
+            placeholder="Todo o período"
           />
         </FilterField>
       </FilterBar>

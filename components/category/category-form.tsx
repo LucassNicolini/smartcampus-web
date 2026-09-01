@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Loader2, Upload } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,13 +11,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { useApi } from '@/hooks/use-api'
-import { useCreateCategory, useUpdateCategory, useUploadsConfig } from '@/hooks/use-queries'
+import { useCreateCategory, useUpdateCategory } from '@/hooks/use-queries'
+import { ImageUploadField } from '@/components/shared/image-upload-field'
 import { PageShell } from '@/components/shared/page-header'
 import { submitWithToast } from '@/lib/feedback'
 import { iconGallery } from '@/lib/icon-gallery'
 import type { Category } from '@/lib/types'
-import { uploadFile } from '@/lib/upload'
 import { cn } from '@/lib/utils'
 
 export function CategoryForm({
@@ -37,29 +36,9 @@ export function CategoryForm({
   const [colorHex, setColorHex] = useState(category?.colorHex ?? '#0f766e')
   const [iconUrl, setIconUrl] = useState(category?.iconUrl ?? iconGallery[0]?.url ?? '')
   const [isActive, setIsActive] = useState(category?.isActive ?? true)
-  const [uploading, setUploading] = useState(false)
 
-  const { token } = useApi()
-  const uploads = useUploadsConfig()
   const createCategory = useCreateCategory()
   const updateCategory = useUpdateCategory()
-
-  const handleUpload = async (file: File | undefined) => {
-    if (!file) return
-
-    setUploading(true)
-
-    const result = await submitWithToast(
-      () => uploadFile({ file, target: 'category-icon', token }),
-      {
-        loading: 'Enviando a imagem vetorial...',
-        success: 'Imagem enviada.',
-      },
-    )
-
-    if (result.ok) setIconUrl(result.data)
-    setUploading(false)
-  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -185,47 +164,22 @@ export function CategoryForm({
                       ? 'border-primary ring-primary/40 ring-2'
                       : 'hover:bg-accent/50',
                   )}
-                  style={{ backgroundColor: iconUrl === icon.url ? `${colorHex}22` : undefined }}
+                  style={{ backgroundColor: colorHex }}
                 >
                   <Image src={icon.url} alt={icon.label} width={32} height={32} unoptimized />
                 </button>
               ))}
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-              <div className="space-y-2">
-                <Label htmlFor="category-icon-url">URL da imagem vetorial</Label>
-                <Input
-                  id="category-icon-url"
-                  value={iconUrl}
-                  onChange={(event) => setIconUrl(event.target.value)}
-                  placeholder="/icons/custom-mobility.svg"
-                />
-              </div>
-
-              {uploads.data?.enabled ? (
-                <div className="space-y-2">
-                  <Label htmlFor="category-icon-file">Enviar para o bucket</Label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      id="category-icon-file"
-                      type="file"
-                      accept="image/svg+xml,image/png,image/webp"
-                      onChange={(event) => void handleUpload(event.target.files?.[0])}
-                      className="max-w-56"
-                    />
-                    {uploading ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Upload className="size-4" />
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <p className="text-muted-foreground text-xs">
-                  Configure as variáveis R2 na API para habilitar o upload de imagens.
-                </p>
-              )}
+            <div className="space-y-2">
+              <Label>Imagem própria</Label>
+              <ImageUploadField
+                value={iconUrl}
+                onChange={setIconUrl}
+                target="category-icon"
+                label="Selecionar imagem"
+                hint="Escolha um arquivo do computador (SVG, PNG ou WEBP) ou use um dos ícones acima."
+              />
             </div>
           </CardContent>
         </Card>

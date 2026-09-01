@@ -1,18 +1,13 @@
-import { apiRequest } from './api-client'
+import { API_URL, ApiError } from './api-client'
 
-export type UploadTarget =
-  | 'university-map'
-  | 'university-logo'
-  | 'university-login-image'
-  | 'university-favicon'
-  | 'category-icon'
-  | 'activity-cover'
+export type UploadTarget = 'university-map' | 'university-logo' | 'category-icon' | 'activity-cover'
 
-export type PresignResponse = {
-  uploadUrl: string
+export type UploadedFile = {
   key: string
   publicUrl: string
-  expiresIn: number
+  storage: 'r2' | 'local'
+  contentType: string
+  size: number
 }
 
 export async function uploadFile(input: {
@@ -20,26 +15,29 @@ export async function uploadFile(input: {
   target: UploadTarget
   token: string | null
 }): Promise<string> {
-  const presign = await apiRequest<PresignResponse>('/uploads/presign', {
+  const form = new FormData()
+  form.append('target', input.target)
+  form.append('file', input.file, input.file.name)
+
+  const response = await fetch(`${API_URL}/uploads/file`, {
     method: 'POST',
-    token: input.token,
-    body: {
-      target: input.target,
-      fileName: input.file.name,
-      contentType: input.file.type,
-      size: input.file.size,
-    },
+    headers: input.token ? { authorization: `Bearer ${input.token}` } : undefined,
+    body: form,
   })
 
-  const response = await fetch(presign.uploadUrl, {
-    method: 'PUT',
-    headers: { 'content-type': input.file.type },
-    body: input.file,
-  })
+  const payload = (await response.json().catch(() => null)) as
+    | UploadedFile
+    | { message?: string }
+    | null
 
-  if (!response.ok) {
-    throw new Error('Não foi possível enviar o arquivo para o bucket')
+  if (!response.ok || !payload || !('publicUrl' in payload)) {
+    throw new ApiError(
+      payload && 'message' in payload && payload.message
+        ? payload.message
+        : 'Não foi possível enviar a imagem',
+      response.status,
+    )
   }
 
-  return presign.publicUrl
+  return payload.publicUrl
 }

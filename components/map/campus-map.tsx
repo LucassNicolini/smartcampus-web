@@ -18,6 +18,36 @@ export type CampusMapPin = {
 
 export const FALLBACK_MAP_IMAGE = '/campus-map.svg'
 
+function PinTag({
+  readOnly,
+  onClick,
+  className,
+  style,
+  label,
+  children,
+}: {
+  readOnly: boolean
+  onClick: (event: React.MouseEvent) => void
+  className: string
+  style: React.CSSProperties
+  label: string
+  children: React.ReactNode
+}) {
+  if (readOnly) {
+    return (
+      <span className={className} style={style} aria-label={label}>
+        {children}
+      </span>
+    )
+  }
+
+  return (
+    <button type="button" onClick={onClick} className={className} style={style} aria-label={label}>
+      {children}
+    </button>
+  )
+}
+
 export function CampusMap({
   imageUrl,
   imageWidth,
@@ -30,6 +60,7 @@ export function CampusMap({
   className,
   overlay,
   emptyLabel,
+  readOnly = false,
 }: {
   imageUrl?: string | null
   imageWidth?: number | null
@@ -42,6 +73,7 @@ export function CampusMap({
   className?: string
   overlay?: React.ReactNode
   emptyLabel?: string
+  readOnly?: boolean
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -93,9 +125,9 @@ export function CampusMap({
         const isSelected = selectedId === pin.id
 
         return (
-          <button
+          <PinTag
             key={pin.id}
-            type="button"
+            readOnly={readOnly}
             onClick={(event) => {
               event.stopPropagation()
               onSelect?.(pin.id)
@@ -105,7 +137,7 @@ export function CampusMap({
               isSelected ? 'z-30' : 'z-20',
             )}
             style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
-            aria-label={pin.label}
+            label={pin.label}
           >
             <span className="relative flex flex-col items-center">
               <span
@@ -130,7 +162,7 @@ export function CampusMap({
                 ) : null}
               </span>
             </span>
-          </button>
+          </PinTag>
         )
       })}
 

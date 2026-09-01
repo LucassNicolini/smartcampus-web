@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ActivityTable } from '@/components/activity/activity-table'
 import { CategoryCombobox } from '@/components/activity/category-combobox'
 import { DataPagination, PAGE_SIZE } from '@/components/shared/data-pagination'
+import { DateRangePicker } from '@/components/shared/date-range-picker'
 import { EmptyState } from '@/components/shared/empty-state'
 import { FilterBar, FilterField } from '@/components/shared/filter-bar'
 import { PageShell } from '@/components/shared/page-header'
@@ -128,27 +129,20 @@ export function ActivityListView() {
           />
         </FilterField>
 
-        <FilterField label="Início a partir de" htmlFor="activity-start">
-          <Input
-            id="activity-start"
-            type="date"
-            value={startFrom}
-            onChange={(event) => {
-              setStartFrom(event.target.value)
+        <FilterField
+          label="Início e encerramento"
+          htmlFor="activity-period"
+          className="sm:col-span-2"
+        >
+          <DateRangePicker
+            id="activity-period"
+            value={{ from: startFrom, to: endTo }}
+            onChange={(range) => {
+              setStartFrom(range.from)
+              setEndTo(range.to)
               setPage(1)
             }}
-          />
-        </FilterField>
-
-        <FilterField label="Encerramento até" htmlFor="activity-end">
-          <Input
-            id="activity-end"
-            type="date"
-            value={endTo}
-            onChange={(event) => {
-              setEndTo(event.target.value)
-              setPage(1)
-            }}
+            placeholder="Todo o período"
           />
         </FilterField>
       </FilterBar>
