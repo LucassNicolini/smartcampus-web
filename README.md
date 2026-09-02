@@ -25,14 +25,14 @@ npm install
 npm run dev
 ```
 
-A API precisa estar rodando (`http://localhost:3333`). O front sobe em `http://localhost:3000`.
+A API precisa estar rodando (`http://localhost:3334`, porta definida no `.env` dela). O front sobe em `http://localhost:3000`.
 
 Variáveis:
 
 | Variável                    | Uso                                                          |
 | --------------------------- | ------------------------------------------------------------ |
-| `NEXT_PUBLIC_API_URL`       | Base REST da API (`http://localhost:3333/api/v1`)            |
-| `NEXT_PUBLIC_WS_URL`        | Endpoint do WebSocket (`ws://localhost:3333/ws`)             |
+| `NEXT_PUBLIC_API_URL`       | Base REST da API (`http://localhost:3334/api/v1`)            |
+| `NEXT_PUBLIC_WS_URL`        | Endpoint do WebSocket (`ws://localhost:3334/ws`)             |
 | `NEXT_PUBLIC_R2_PUBLIC_URL` | Domínio público do bucket R2 (libera o host em `next/image`) |
 | `API_URL`                   | Base usada no servidor pelo Auth.js ao validar o login       |
 | `AUTH_SECRET`               | Segredo do Auth.js (`npx auth secret`)                       |
@@ -217,6 +217,36 @@ campo. A tela da atividade mostra os responsáveis em etiquetas com o cargo de c
 No banco existe a tabela de junção `ActivityResponsible`; a API recebe e devolve
 `responsibleIds` / `responsibles`.
 
+## Modal do mapa público
+
+Ao clicar em um pin, o modal mostra cada informação com o seu rótulo:
+**Título**, **Descrição**, **Categorias**, **Tipo**, **Situação**, **Local**, **Início**, **Registros** e
+**Medições** — e o botão _Ver informações gerais_ leva ao dashboard público da atividade, que usa os
+mesmos rótulos. Os cartões abaixo do mapa têm só o botão _Informações gerais_; para ver a atividade no
+mapa, clique no pin.
+
+## Limite dos textos
+
+| Campo                                                                                                                    | Limite         |
+| ------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| Título da atividade, nome de pessoa, categoria, tipo de medição, dispositivo e referência do local                       | 50 caracteres  |
+| Resumo e descrição da atividade, descrição de categoria e de tipo de medição, observação do registro e descrição do mapa | 400 caracteres |
+| Nome da universidade                                                                                                     | 80 caracteres  |
+
+Os campos têm `maxLength`, então o navegador já impede passar do limite, e a API valida de novo com
+Zod (devolve `422` se alguém tentar por fora da tela).
+
+## Nomes longos
+
+Nome de atividade, categoria, usuário, dispositivo ou tipo de medição não estoura mais o layout:
+
+- nas grades o texto ocupa no máximo duas linhas (`line-clamp-2`) dentro de uma célula com largura
+  máxima, com reticências no fim;
+- no cabeçalho das telas o título e a descrição também vão até duas linhas;
+- no balão do pin do mapa e no modal do mapa público o texto quebra dentro da caixa;
+- a quebra usa `wrap-anywhere`, porque um nome sem espaços (`testeeee...`) não quebra com
+  `break-words` — ele continuaria esticando o container.
+
 ## Datas e imagens nos formulários
 
 - Nenhum campo de data usa o seletor nativo do navegador: filtros de período usam o **Range Calendar**
@@ -241,14 +271,19 @@ No banco existe a tabela de junção `ActivityResponsible`; a API recebe e devol
 - `components/map/map-location-picker.tsx` abre o mapa em um diálogo; o clique converte a posição do cursor em porcentagem e mostra o pin de rascunho antes de confirmar.
 - No cadastro da atividade o local é salvo junto (`mapX`, `mapY`, `locationLabel`); na tela da atividade é possível alterar o pin depois (`PUT /activities/:id/location`).
 - A imagem de exemplo `public/campus-map.svg` (1600x1000) é usada enquanto a universidade não envia o mapa real. Prefira imagens em 16:10.
+- No mapa público a descrição do mapa aparece **acima da imagem**, logo abaixo do campo de busca por nome.
+- **Zoom**: os mapas grandes (mapa público, dashboard, local da atividade e o diálogo de marcar o pin) têm dois botões no canto superior direito da imagem, _Aumentar zoom_ e _Diminuir zoom_, de 100% até 300% de 50% em 50%. Ao aproximar, a imagem passa a rolar dentro do quadro (o quadro não muda de tamanho) e o zoom mantém o centro do que estava na tela. Os pins continuam em porcentagem da imagem, então acompanham o zoom sem sair do lugar, e o clique para marcar o local continua exato em qualquer aproximação. Trocar a imagem do mapa volta o zoom para 100%.
 
 ## Categorias e ODS
 
 - Os 17 ODS chegam da API como categorias de sistema e cada um tem imagem vetorial própria em `public/sdg/sdg-1.svg` ... `sdg-17.svg`.
 - No cadastro da atividade as categorias são escolhidas em um **combobox de seleção múltipla** (`components/activity/category-combobox.tsx`): quando a universidade não tem categorias próprias aparecem apenas os 17 ODS; ao criar categorias elas entram em um segundo grupo, abaixo dos ODS. O combobox tem busca, marca as escolhidas com check e lista as selecionadas como etiquetas removíveis.
-- Categorias próprias da universidade escolhem uma imagem da galeria (`public/icons/custom-*.svg`), uma URL ou um upload para o R2.
+- Categorias próprias da universidade escolhem a imagem no cartão **Imagem vetorial** do cadastro:
+  - no topo, uma amostra grande da imagem sobre a cor escolhida, com o nome da opção e as três medidas usadas no sistema (32, 24 e 18 px), para conferir antes de salvar;
+  - abaixo, a **galeria** (`public/icons/custom-*.svg`) em cartões com a imagem sobre a cor da categoria e o nome de cada uma; a escolhida fica com borda destacada e um check no canto;
+  - por último, **Imagem própria**, para enviar um arquivo do computador (SVG, PNG ou WEBP), que substitui a opção da galeria.
 - `npm run generate:icons` regenera os SVGs dos ODS e da galeria (`scripts/generate-sdg-icons.mjs`).
-- No mapa público o filtro de categorias fica na parte inferior e lista **apenas as categorias que têm atividade** naquele mapa, com o total de cada uma — categoria sem atividade não aparece (nem os ODS não usados). Sem nenhuma selecionada aparecem todas as atividades da universidade; ao clicar, apenas as categorias marcadas. Quando nenhuma categoria tem atividade, a barra não é exibida.
+- No mapa público o filtro de categorias fica **abaixo do mapa** e lista **apenas as categorias que têm atividade** naquele mapa, com o total de cada uma — categoria sem atividade não aparece (nem os ODS não usados). Sem nenhuma selecionada aparecem todas as atividades da universidade; ao clicar, apenas as categorias marcadas. Quando nenhuma categoria tem atividade, a barra não é exibida.
 - A lista do filtro não muda enquanto o usuário filtra: os totais consideram todas as atividades públicas do mapa, então dá para trocar a seleção sem perder as opções.
 - A tela administrativa de atividades continua com todas as categorias no filtro, inclusive as sem uso.
 
@@ -259,7 +294,7 @@ No banco existe a tabela de junção `ActivityResponsible`; a API recebe e devol
 - O painel administrativo assina `university:<id>` usando o JWT da sessão (assinatura feita no `AppShell`, valendo para todas as telas internas).
 - As telas públicas assinam `activity:<id>` sem token, permitido porque a atividade é pública.
 - Eventos: `record.created`, `record.updated`, `record.deleted`, `activity.*`, `metric.*`, `category.changed`, `university.updated`.
-- Reconexão automática a cada 4 s se a conexão cair; o status aparece no rodapé da sidebar e no cabeçalho das páginas públicas.
+- Reconexão automática a cada 4 s se a conexão cair (sem indicador na tela: a atualização acontece em silêncio).
 
 Resultado: quando um sensor envia uma medição, o dashboard (interno e público) atualiza os números, os gráficos e a lista de registros sem reload.
 

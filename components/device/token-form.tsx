@@ -111,6 +111,7 @@ export function TokenForm({ title, description }: { title: string; description?:
               <Label htmlFor="token-name">Nome do dispositivo</Label>
               <Input
                 id="token-name"
+                maxLength={50}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Pluviômetro Bloco A"

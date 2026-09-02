@@ -115,6 +115,7 @@ export function UserForm({
               <Label htmlFor="user-name">Nome</Label>
               <Input
                 id="user-name"
+                maxLength={50}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Marina Souza"

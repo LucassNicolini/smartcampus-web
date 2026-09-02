@@ -122,11 +122,11 @@ export function RecordListView() {
               <TableBody>
                 {records.data.data.map((record) => (
                   <TableRow key={record.id}>
-                    <TableCell>
+                    <TableCell className="max-w-64">
                       {record.activity ? (
                         <Link
                           href={`/activity/${record.activity.slug}`}
-                          className="font-medium hover:underline"
+                          className="line-clamp-2 font-medium wrap-anywhere hover:underline"
                         >
                           {record.activity.title}
                         </Link>

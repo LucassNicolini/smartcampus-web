@@ -235,6 +235,7 @@ export function DashboardView() {
               imageUrl={university.data?.mapImageUrl}
               pins={pins}
               emptyLabel="Nenhuma atividade marcada no mapa ainda"
+              zoomable
             />
           </CardContent>
         </Card>
@@ -315,10 +316,10 @@ export function DashboardView() {
               <TableBody>
                 {recentActivities.map((activity) => (
                   <TableRow key={activity.id}>
-                    <TableCell>
+                    <TableCell className="max-w-72">
                       <Link
                         href={`/activity/${activity.slug}`}
-                        className="font-medium hover:underline"
+                        className="line-clamp-2 font-medium wrap-anywhere hover:underline"
                       >
                         {activity.title}
                       </Link>

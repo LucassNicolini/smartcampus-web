@@ -39,9 +39,12 @@ import { aggregationLabels, chartTypeLabels, valueTypeLabels } from '@/lib/forma
 import type { Activity } from '@/lib/types'
 
 const schema = z.object({
-  title: z.string().min(3, 'Informe um título com ao menos 3 caracteres'),
-  summary: z.string().max(280).optional(),
-  description: z.string().max(5000).optional(),
+  title: z
+    .string()
+    .min(3, 'Informe um título com ao menos 3 caracteres')
+    .max(50, 'O título aceita até 50 caracteres'),
+  summary: z.string().max(400, 'O resumo aceita até 400 caracteres').optional(),
+  description: z.string().max(400, 'A descrição aceita até 400 caracteres').optional(),
   kind: z.enum(['PROJECT', 'ACTION']),
   status: z.enum(['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED']),
   startDate: z.string().optional(),
@@ -227,6 +230,7 @@ export function ActivityForm({
               <Label htmlFor="title">Título</Label>
               <Input
                 id="title"
+                maxLength={50}
                 placeholder="Captação de água da chuva no Bloco A"
                 aria-invalid={Boolean(errors.title)}
                 {...register('title')}
@@ -274,6 +278,7 @@ export function ActivityForm({
               <Label htmlFor="summary">Resumo</Label>
               <Input
                 id="summary"
+                maxLength={400}
                 placeholder="Sensor IoT que mede o volume de chuva captado pelo telhado"
                 {...register('summary')}
               />
@@ -284,6 +289,7 @@ export function ActivityForm({
               <Textarea
                 id="description"
                 rows={5}
+                maxLength={400}
                 placeholder="Contexto do projeto, equipe envolvida, metodologia de coleta..."
                 {...register('description')}
               />
@@ -428,6 +434,7 @@ export function ActivityForm({
                       <div className="space-y-1.5 lg:col-span-3">
                         <Label>Nome</Label>
                         <Input
+                          maxLength={50}
                           value={metric.label}
                           onChange={(event) => updateMetric(index, { label: event.target.value })}
                           placeholder="Volume de chuva"

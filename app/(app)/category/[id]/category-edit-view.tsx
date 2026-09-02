@@ -60,7 +60,7 @@ export function CategoryEditView({ id }: { id: string }) {
     <CategoryForm
       category={category.data}
       title={category.data.name}
-      description="Categoria própria da universidade: altere o nome, a cor, a descrição e a imagem vetorial."
+      description="Categoria própria da universidade: altere o nome, a cor, a descrição e a imagem."
     />
   )
 }

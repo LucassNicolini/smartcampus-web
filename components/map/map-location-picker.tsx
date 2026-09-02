@@ -73,6 +73,7 @@ export function MapLocationPicker({
             draft={draft}
             onPick={setDraft}
             emptyLabel="Clique para marcar o local"
+            zoomable
           />
 
           <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
@@ -80,6 +81,7 @@ export function MapLocationPicker({
               <Label htmlFor="location-label">Referência do local</Label>
               <Input
                 id="location-label"
+                maxLength={50}
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
                 placeholder="Bloco A - telhado norte"

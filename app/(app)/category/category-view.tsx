@@ -182,10 +182,10 @@ export function CategoryView() {
                         </Button>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-72">
                       <span className="flex items-center gap-2">
                         <CategoryIcon category={category} size={28} />
-                        <span className="font-medium">{category.name}</span>
+                        <span className="font-medium wrap-anywhere">{category.name}</span>
                       </span>
                     </TableCell>
                     <TableCell>

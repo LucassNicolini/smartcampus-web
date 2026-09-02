@@ -59,6 +59,7 @@ export function CategoryCombobox({
         key={category.id}
         value={`${category.name} ${category.slug}`}
         onSelect={() => toggle(category.id)}
+        className="items-start"
       >
         <span
           className={cn(
@@ -69,7 +70,7 @@ export function CategoryCombobox({
           {isSelected ? <Check className="size-3" /> : null}
         </span>
         <CategoryIcon category={category} size={22} />
-        <span className="min-w-0 flex-1 truncate">{category.name}</span>
+        <span className="min-w-0 flex-1 wrap-anywhere">{category.name}</span>
       </CommandItem>
     )
   }
@@ -101,7 +102,7 @@ export function CategoryCombobox({
           </Button>
         </PopoverTrigger>
 
-        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+        <PopoverContent className="w-(--radix-popover-trigger-width) min-w-0 p-0" align="start">
           <Command>
             <CommandInput placeholder="Buscar categoria..." />
             <CommandList>

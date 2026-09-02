@@ -146,8 +146,12 @@ export function UserView() {
                         </Link>
                       </Button>
                     </TableCell>
-                    <TableCell className="font-medium">{user.name}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{user.email}</TableCell>
+                    <TableCell className="max-w-56 font-medium wrap-anywhere">
+                      {user.name}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground max-w-64 text-sm break-all">
+                      {user.email}
+                    </TableCell>
                     <TableCell>
                       <Badge variant="secondary">{roleLabels[user.role]}</Badge>
                     </TableCell>

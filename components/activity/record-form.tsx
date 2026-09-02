@@ -183,6 +183,7 @@ export function RecordForm({
               <Label htmlFor="record-note">Observação</Label>
               <Textarea
                 id="record-note"
+                maxLength={400}
                 rows={3}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}

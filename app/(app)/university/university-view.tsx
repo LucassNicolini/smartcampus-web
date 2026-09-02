@@ -140,6 +140,7 @@ export function UniversityView() {
                 <Label htmlFor="name">Nome</Label>
                 <Input
                   id="name"
+                  maxLength={80}
                   value={form.name}
                   onChange={(event) => setForm({ ...form, name: event.target.value })}
                 />
@@ -250,6 +251,7 @@ export function UniversityView() {
               <Label htmlFor="mapDescription">Descrição do mapa</Label>
               <Textarea
                 id="mapDescription"
+                maxLength={400}
                 rows={2}
                 value={form.mapDescription}
                 onChange={(event) => setForm({ ...form, mapDescription: event.target.value })}
@@ -290,6 +292,7 @@ export function UniversityView() {
                   <CampusMap
                     imageUrl={form.mapImageUrl || FALLBACK_MAP_IMAGE}
                     pins={pins}
+                    zoomable
                     emptyLabel="Nenhuma atividade marcada ainda"
                   />
                 </DialogContent>

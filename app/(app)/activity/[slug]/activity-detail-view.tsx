@@ -170,7 +170,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
             className="hover:bg-accent/50 flex items-center gap-1.5 rounded-md border px-2 py-1"
           >
             <CategoryIcon category={category} size={18} />
-            <span className="text-xs font-medium">{category.name}</span>
+            <span className="max-w-56 truncate text-xs font-medium">{category.name}</span>
           </Link>
         ))}
       </div>
@@ -359,6 +359,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
                     : []
                 }
                 emptyLabel="Atividade sem pin no mapa"
+                zoomable
               />
 
               <MapLocationPicker

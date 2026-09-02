@@ -48,12 +48,15 @@ export function ActivityTable({ activities }: { activities: Activity[] }) {
                 </Link>
               </Button>
             </TableCell>
-            <TableCell>
-              <Link href={`/activity/${activity.slug}`} className="font-medium hover:underline">
+            <TableCell className="max-w-72">
+              <Link
+                href={`/activity/${activity.slug}`}
+                className="line-clamp-2 font-medium wrap-anywhere hover:underline"
+              >
                 {activity.title}
               </Link>
               {activity.summary ? (
-                <p className="text-muted-foreground max-w-sm truncate text-xs">
+                <p className="text-muted-foreground line-clamp-1 text-xs break-all">
                   {activity.summary}
                 </p>
               ) : null}
@@ -76,11 +79,11 @@ export function ActivityTable({ activities }: { activities: Activity[] }) {
                 ) : null}
               </div>
             </TableCell>
-            <TableCell className="text-muted-foreground text-xs">
+            <TableCell className="text-muted-foreground max-w-40 text-xs">
               {activity.mapX !== null && activity.mapY !== null ? (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5" />
-                  {activity.locationLabel ?? 'Marcado no mapa'}
+                  <MapPin className="size-3.5 shrink-0" />
+                  <span className="truncate">{activity.locationLabel ?? 'Marcado no mapa'}</span>
                 </span>
               ) : (
                 'Sem pin'

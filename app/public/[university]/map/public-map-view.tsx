@@ -110,6 +110,10 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
           </Badge>
         </div>
 
+        {university.data?.mapDescription ? (
+          <p className="text-muted-foreground text-xs">{university.data.mapDescription}</p>
+        ) : null}
+
         {activities.isLoading || university.isLoading ? (
           <Skeleton className="aspect-[16/10] w-full" />
         ) : (
@@ -119,12 +123,9 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
             selectedId={selectedId}
             onSelect={setSelectedId}
             emptyLabel="Nenhuma atividade encontrada com os filtros atuais"
+            zoomable
           />
         )}
-
-        {university.data?.mapDescription ? (
-          <p className="text-muted-foreground text-xs">{university.data.mapDescription}</p>
-        ) : null}
 
         {categoryList.isLoading ? (
           <Skeleton className="h-28 w-full" />
@@ -142,7 +143,7 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
               <CardContent className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{activity.title}</p>
+                    <p className="line-clamp-2 font-medium wrap-anywhere">{activity.title}</p>
                     <p className="text-muted-foreground text-xs">
                       {activityKindLabels[activity.kind]} · {activity.locationLabel ?? 'Campus'}
                     </p>
@@ -150,7 +151,7 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                   <Badge variant="outline">{formatNumber(activity._count?.records ?? 0)}</Badge>
                 </div>
 
-                <p className="text-muted-foreground line-clamp-2 text-sm">
+                <p className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
                   {activity.summary ?? 'Sem resumo cadastrado.'}
                 </p>
 
@@ -160,21 +161,11 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                   ))}
                 </div>
 
-                <div className="flex gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setSelectedId(activity.id)}
-                    disabled={activity.mapX === null}
-                  >
-                    Ver no mapa
-                  </Button>
-                  <Button asChild size="sm">
-                    <Link href={`/public/${universitySlug}/activity/${activity.slug}`}>
-                      Informações gerais
-                    </Link>
-                  </Button>
-                </div>
+                <Button asChild size="sm">
+                  <Link href={`/public/${universitySlug}/activity/${activity.slug}`}>
+                    Informações gerais
+                  </Link>
+                </Button>
               </CardContent>
             </Card>
           ))}
@@ -185,43 +176,79 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
         <DialogContent>
           {selected ? (
             <>
-              <DialogHeader>
-                <DialogTitle>{selected.title}</DialogTitle>
-                <DialogDescription>
-                  {activityKindLabels[selected.kind]} · {activityStatusLabels[selected.status]} ·{' '}
-                  {selected.locationLabel ?? 'Local no campus'}
+              <DialogHeader className="space-y-1">
+                <p className="text-muted-foreground text-xs tracking-wide uppercase">Título</p>
+                <DialogTitle className="wrap-anywhere">{selected.title}</DialogTitle>
+                <DialogDescription className="sr-only">
+                  Informações públicas da atividade {selected.title}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4">
-                <p className="text-sm">{selected.summary ?? 'Sem resumo cadastrado.'}</p>
-
-                <div className="flex flex-wrap gap-2">
-                  {selected.categories.map((category) => (
-                    <span
-                      key={category.id}
-                      className="flex items-center gap-1.5 rounded-md border px-2 py-1"
-                    >
-                      <CategoryIcon category={category} size={18} />
-                      <span className="text-xs font-medium">{category.name}</span>
-                    </span>
-                  ))}
+                <div className="space-y-1">
+                  <p className="text-muted-foreground text-xs tracking-wide uppercase">Descrição</p>
+                  <p className="text-sm wrap-anywhere">
+                    {selected.summary ?? 'Sem descrição cadastrada.'}
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="space-y-1.5">
+                  <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                    Categorias
+                  </p>
+                  {selected.categories.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {selected.categories.map((category) => (
+                        <span
+                          key={category.id}
+                          className="flex items-center gap-1.5 rounded-md border px-2 py-1"
+                        >
+                          <CategoryIcon category={category} size={18} />
+                          <span className="max-w-56 truncate text-xs font-medium">
+                            {category.name}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm">Nenhuma categoria vinculada.</p>
+                  )}
+                </div>
+
+                <div className="grid gap-3 text-sm sm:grid-cols-2">
                   <div>
-                    <p className="text-muted-foreground text-xs uppercase">Registros</p>
-                    <p className="font-mono">{formatNumber(selected._count?.records ?? 0)}</p>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">Tipo</p>
+                    <p>{activityKindLabels[selected.kind]}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground text-xs uppercase">Início</p>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                      Situação
+                    </p>
+                    <p>{activityStatusLabels[selected.status]}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">Local</p>
+                    <p className="wrap-anywhere">
+                      {selected.locationLabel ?? 'Marcado no mapa do campus'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">Início</p>
                     <p>{formatDate(selected.startDate ?? null)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                      Registros
+                    </p>
+                    <p className="font-mono">{formatNumber(selected._count?.records ?? 0)}</p>
                   </div>
                 </div>
 
                 {selected.metrics && selected.metrics.length > 0 ? (
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground text-xs uppercase">Medições</p>
+                  <div className="space-y-1.5">
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                      Medições
+                    </p>
                     <div className="flex flex-wrap gap-1.5">
                       {selected.metrics.map((metric) => (
                         <Badge key={metric.id} variant="secondary">

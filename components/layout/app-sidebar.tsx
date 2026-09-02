@@ -37,10 +37,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-  useSidebar,
 } from '@/components/ui/sidebar'
-import { RealtimeBadge } from '@/components/shared/realtime-badge'
-import type { RealtimeStatus } from '@/hooks/use-realtime'
 import { initials, roleLabels } from '@/lib/format'
 import type { ShellUser } from '@/components/layout/app-shell'
 
@@ -65,15 +62,8 @@ const groups = [
   },
 ]
 
-export function AppSidebar({
-  user,
-  realtimeStatus,
-}: {
-  user: ShellUser
-  realtimeStatus: RealtimeStatus
-}) {
+export function AppSidebar({ user }: { user: ShellUser }) {
   const pathname = usePathname()
-  const { state } = useSidebar()
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
@@ -138,8 +128,6 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        {state === 'expanded' ? <RealtimeBadge status={realtimeStatus} className="px-2" /> : null}
-
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>

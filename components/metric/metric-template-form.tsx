@@ -107,6 +107,7 @@ export function MetricTemplateForm({
               <Label htmlFor="template-name">Nome</Label>
               <Input
                 id="template-name"
+                maxLength={50}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Volume de chuva"
@@ -117,6 +118,7 @@ export function MetricTemplateForm({
               <Label htmlFor="template-description">Descrição</Label>
               <Textarea
                 id="template-description"
+                maxLength={400}
                 rows={2}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}

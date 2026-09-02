@@ -171,14 +171,18 @@ export function DeviceView() {
                         </Button>
                       )}
                     </TableCell>
-                    <TableCell className="font-medium">{token.name}</TableCell>
+                    <TableCell className="max-w-56 font-medium wrap-anywhere">
+                      {token.name}
+                    </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="font-mono text-[11px]">
                         sc_{token.prefix}_...
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {token.activity?.title ?? 'Todas as atividades'}
+                    <TableCell className="text-muted-foreground max-w-56 text-xs">
+                      <span className="line-clamp-2 wrap-anywhere">
+                        {token.activity?.title ?? 'Todas as atividades'}
+                      </span>
                     </TableCell>
                     <TableCell className="text-muted-foreground text-xs">
                       {token.lastUsedAt ? formatDateTime(token.lastUsedAt) : 'Nunca usado'}

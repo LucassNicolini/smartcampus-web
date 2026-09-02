@@ -220,13 +220,13 @@ export function MetricView() {
                         </Link>
                       </Button>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-64">
                       <span className="flex items-center gap-2">
                         <span
                           className="size-3 rounded-full"
                           style={{ backgroundColor: template.colorHex }}
                         />
-                        <span className="font-medium">{template.name}</span>
+                        <span className="font-medium wrap-anywhere">{template.name}</span>
                       </span>
                       {template.description ? (
                         <p className="text-muted-foreground max-w-sm truncate text-xs">

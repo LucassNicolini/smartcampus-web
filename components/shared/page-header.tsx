@@ -24,9 +24,13 @@ export function PageHeader({
       <Separator orientation="vertical" className="mr-1 !h-8" />
 
       <div className="min-w-56 flex-1">
-        <h1 className="truncate text-base leading-tight font-semibold tracking-tight">{title}</h1>
+        <h1 className="line-clamp-2 text-base leading-tight font-semibold tracking-tight wrap-anywhere">
+          {title}
+        </h1>
         {description ? (
-          <p className="text-muted-foreground mt-0.5 text-sm leading-snug">{description}</p>
+          <p className="text-muted-foreground mt-0.5 line-clamp-2 text-sm leading-snug wrap-anywhere">
+            {description}
+          </p>
         ) : null}
       </div>
 

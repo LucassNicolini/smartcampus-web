@@ -9,7 +9,7 @@ export default function NewCategoryPage() {
   return (
     <CategoryForm
       title="Nova categoria"
-      description="Categoria própria da universidade, com nome, cor e imagem vetorial. Complementa os 17 ODS."
+      description="Categoria própria da universidade, com nome, cor e imagem. Complementa os 17 ODS."
     />
   )
 }

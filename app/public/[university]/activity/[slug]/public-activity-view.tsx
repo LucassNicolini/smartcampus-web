@@ -26,7 +26,6 @@ import { MetricChart } from '@/components/charts/metric-chart'
 import { CampusMap } from '@/components/map/campus-map'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
-import { RealtimeBadge } from '@/components/shared/realtime-badge'
 import { StatCard } from '@/components/shared/stat-card'
 import { useRealtime } from '@/hooks/use-realtime'
 import {
@@ -61,7 +60,7 @@ export function PublicActivityView({
   const dashboard = usePublicActivityDashboard(universitySlug, activitySlug, { granularity })
   const records = usePublicActivityRecords(universitySlug, activitySlug)
 
-  const { status } = useRealtime({
+  useRealtime({
     universitySlug,
     activitySlug,
     enabled: true,
@@ -103,7 +102,6 @@ export function PublicActivityView({
             <p className="truncate text-sm font-semibold">{university?.name ?? 'Smart Campus'}</p>
             <p className="text-muted-foreground truncate text-xs">Painel público da atividade</p>
           </div>
-          <RealtimeBadge status={status} className="hidden sm:inline-flex" />
         </div>
       </header>
 
@@ -115,43 +113,86 @@ export function PublicActivityView({
           </div>
         ) : activity ? (
           <>
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">{activityKindLabels[activity.kind]}</Badge>
-                <Badge variant="secondary" className={activityStatusStyles[activity.status]}>
-                  {activityStatusLabels[activity.status]}
-                </Badge>
-                {activity.locationLabel ? (
-                  <Badge variant="outline">{activity.locationLabel}</Badge>
-                ) : null}
-              </div>
+            <Card>
+              <CardContent className="space-y-5">
+                <div className="space-y-1">
+                  <p className="text-muted-foreground text-xs tracking-wide uppercase">Título</p>
+                  <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
+                    {activity.title}
+                  </h1>
+                </div>
 
-              <h1 className="text-3xl font-semibold tracking-tight">{activity.title}</h1>
-              {activity.summary ? (
-                <p className="text-muted-foreground max-w-3xl">{activity.summary}</p>
-              ) : null}
+                <div className="space-y-1">
+                  <p className="text-muted-foreground text-xs tracking-wide uppercase">Descrição</p>
+                  <p className="max-w-3xl text-sm wrap-anywhere">
+                    {activity.summary ?? activity.description ?? 'Sem descrição cadastrada.'}
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap gap-2">
-                {activity.categories.map((category) => (
-                  <span
-                    key={category.id}
-                    className="flex items-center gap-1.5 rounded-md border px-2 py-1"
-                  >
-                    <CategoryIcon category={category} size={20} />
-                    <span className="text-xs font-medium">{category.name}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
+                <div className="space-y-1.5">
+                  <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                    Categorias
+                  </p>
+                  {activity.categories.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {activity.categories.map((category) => (
+                        <span
+                          key={category.id}
+                          className="flex items-center gap-1.5 rounded-md border px-2 py-1"
+                        >
+                          <CategoryIcon category={category} size={20} />
+                          <span className="max-w-56 truncate text-xs font-medium">
+                            {category.name}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm">Nenhuma categoria vinculada.</p>
+                  )}
+                </div>
+
+                <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">Tipo</p>
+                    <p>{activityKindLabels[activity.kind]}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                      Situação
+                    </p>
+                    <Badge variant="secondary" className={activityStatusStyles[activity.status]}>
+                      {activityStatusLabels[activity.status]}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">Local</p>
+                    <p className="wrap-anywhere">
+                      {activity.locationLabel ?? 'Marcado no mapa do campus'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">Início</p>
+                    <p>{formatDate(activity.startDate)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                      Registros
+                    </p>
+                    <p className="font-mono">{formatNumber(activity._count?.records ?? 0)}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                      Medições
+                    </p>
+                    <p className="font-mono">{formatNumber(activity.metrics.length)}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-muted-foreground text-sm">
-                {formatNumber(activity._count?.records ?? 0)} registros · {activity.metrics.length}{' '}
-                medição(ões) ·{' '}
-                {activity.startDate
-                  ? `desde ${formatDate(activity.startDate)}`
-                  : 'sem data inicial'}
-              </div>
+              <p className="text-muted-foreground text-sm">Agrupamento dos gráficos abaixo</p>
               <Select
                 value={granularity}
                 onValueChange={(value) => setGranularity(value as Granularity)}
@@ -285,6 +326,7 @@ export function PublicActivityView({
                         : []
                     }
                     emptyLabel="Atividade sem pin no mapa"
+                    zoomable
                   />
                 </CardContent>
               </Card>

@@ -28,7 +28,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: React.
     if (sessionStatus === 'unauthenticated') router.replace('/login')
   }, [sessionStatus, router])
 
-  const { status } = useRealtime({
+  useRealtime({
     universityId: user.universityId,
     token,
     enabled: Boolean(user.universityId && token),
@@ -36,7 +36,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: React.
 
   return (
     <SidebarProvider>
-      <AppSidebar user={user} realtimeStatus={status} />
+      <AppSidebar user={user} />
       <SidebarInset className="min-w-0">{children}</SidebarInset>
     </SidebarProvider>
   )
