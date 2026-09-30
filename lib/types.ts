@@ -1,11 +1,6 @@
 export type UserRole = 'SUPER_ADMIN' | 'UNIVERSITY_ADMIN' | 'ACTION_MANAGER' | 'PROJECT_MANAGER'
 export type ActivityKind = 'PROJECT' | 'ACTION'
 export type ActivityStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED'
-export type MetricValueType = 'NUMBER' | 'INTEGER' | 'BOOLEAN' | 'TEXT'
-export type MetricAggregation = 'SUM' | 'AVG' | 'MIN' | 'MAX' | 'LAST' | 'COUNT'
-export type MetricChartType = 'LINE' | 'BAR' | 'AREA'
-export type RecordSource = 'MANUAL' | 'DEVICE' | 'IMPORT'
-export type Granularity = 'hour' | 'day' | 'week' | 'month'
 
 export type Paginated<T> = {
   data: T[]
@@ -86,37 +81,6 @@ export type PublicCategory = {
   total: number
 }
 
-export type ActivityMetric = {
-  id: string
-  activityId: string
-  templateId: string | null
-  key: string
-  label: string
-  description: string | null
-  unit: string | null
-  valueType: MetricValueType
-  aggregation: MetricAggregation
-  chartType: MetricChartType
-  colorHex: string
-  targetValue: number | null
-  _count?: { records: number }
-}
-
-export type MetricTemplate = {
-  id: string
-  universityId: string
-  slug: string
-  name: string
-  description: string | null
-  unit: string | null
-  valueType: MetricValueType
-  aggregation: MetricAggregation
-  chartType: MetricChartType
-  colorHex: string
-  isActive: boolean
-  _count?: { metrics: number }
-}
-
 export type Activity = {
   id: string
   universityId: string
@@ -126,6 +90,7 @@ export type Activity = {
   description: string | null
   kind: ActivityKind
   status: ActivityStatus
+  externalUrl: string | null
   locationLabel: string | null
   mapX: number | null
   mapY: number | null
@@ -135,14 +100,14 @@ export type Activity = {
   createdAt: string
   updatedAt: string
   categories: Category[]
-  metrics: ActivityMetric[]
   responsibles: {
     id: string
     name: string
     email: string
   }[]
   university?: { id: string; slug: string; name: string; mapImageUrl: string | null }
-  _count?: { records: number }
+  _count?: { movements: number }
+  movementsTotal?: number
 }
 
 export type MapActivity = {
@@ -152,65 +117,29 @@ export type MapActivity = {
   summary: string | null
   kind: ActivityKind
   status: ActivityStatus
+  externalUrl?: string | null
   locationLabel: string | null
   mapX: number | null
   mapY: number | null
   startDate?: string | null
   endDate?: string | null
   categories: (Category | PublicCategory)[]
-  metrics?: { id: string; key: string; label: string; unit: string | null; colorHex: string }[]
-  _count?: { records: number }
+  _count?: { movements: number }
+  movementsTotal?: number
 }
 
-export type ActivityRecord = {
+export type MovementSeriesPoint = { bucket: string; count: number; quantity: number }
+
+export type ActivityMovement = {
   id: string
-  numericValue: number | null
-  textValue: string | null
-  boolValue: boolean | null
-  recordedAt: string
-  source: RecordSource
-  note: string | null
-  metric: {
-    id: string
-    key: string
-    label: string
-    unit: string | null
-    valueType?: MetricValueType
-    colorHex?: string
-  }
-  activity?: { id: string; slug: string; title: string }
+  activityId?: string
+  name: string
+  description: string
+  quantity: number
+  movedAt: string
+  createdAt?: string
   createdBy?: { id: string; name: string } | null
-}
-
-export type MetricSummary = {
-  metricId: string
-  key: string
-  label: string
-  unit: string | null
-  valueType: MetricValueType
-  aggregation: MetricAggregation
-  chartType: MetricChartType
-  colorHex: string
-  targetValue: number | null
-  total: number
-  average: number | null
-  min: number | null
-  max: number | null
-  last: number | null
-  count: number
-  firstRecordAt: string | null
-  lastRecordAt: string | null
-  highlight: number | null
-  series: { bucket: string; value: number; count: number }[]
-}
-
-export type ActivityDashboard = {
-  activityId: string
-  granularity: Granularity
-  from: string | null
-  to: string | null
-  totals: { records: number; metrics: number; lastRecordAt: string | null }
-  metrics: MetricSummary[]
+  activity?: { id: string; slug: string; title: string }
 }
 
 export type DashboardOverview = {
@@ -222,8 +151,8 @@ export type DashboardOverview = {
     pinnedOnMap: number
     users: number
     customCategories: number
-    records: number
-    recordsInPeriod: number
+    movements: number
+    movementsInPeriod: number
   }
   byStatus: { status: ActivityStatus; total: number }[]
   byKind: { kind: ActivityKind; total: number }[]
@@ -236,22 +165,9 @@ export type DashboardOverview = {
     sdgNumber: number | null
     total: number
   }[]
-  recordsSeries: { bucket: string; total: number }[]
+  movementsSeries: { bucket: string; total: number; quantity: number }[]
   recentActivities: Activity[]
-  recentRecords: ActivityRecord[]
-}
-
-export type IngestToken = {
-  id: string
-  name: string
-  slug: string
-  prefix: string
-  activityId: string | null
-  lastUsedAt: string | null
-  revokedAt: string | null
-  createdAt: string
-  activity: { id: string; slug: string; title: string } | null
-  token?: string
+  recentMovements: ActivityMovement[]
 }
 
 export type RealtimeEvent = {

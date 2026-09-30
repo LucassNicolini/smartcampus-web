@@ -1,16 +1,16 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { Skeleton } from '@/components/ui/skeleton'
-import { RecordListView } from './record-list-view'
+import { MovementListView } from './movement-list-view'
 
 export const metadata: Metadata = {
-  title: 'Registros',
+  title: 'Movimentações',
 }
 
-export default function RecordPage() {
+export default function MovementPage() {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <RecordListView />
+      <MovementListView />
     </Suspense>
   )
 }

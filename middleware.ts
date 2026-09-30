@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 
-const publicRoutes = ['/login', '/map', '/public']
+const publicRoutes = ['/login', '/map', '/public', '/project-template']
 
 function isPublic(pathname: string): boolean {
   return publicRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`))

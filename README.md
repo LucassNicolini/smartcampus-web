@@ -41,28 +41,23 @@ Variáveis:
 
 ### Autenticadas
 
-| Rota                      | Tela                                                                       |
-| ------------------------- | -------------------------------------------------------------------------- |
-| `/`                       | Dashboard da universidade: indicadores, gráficos, mapa e últimos registros |
-| `/activity`               | Lista de atividades com busca, tipo, status e filtro por categoria         |
-| `/activity/new`           | Cadastro de atividade: dados, pin no mapa, ODS e medições                  |
-| `/activity/[slug]`        | Painel da atividade (gráficos), registros, medições, local e informações   |
-| `/activity/[slug]/edit`   | Edição da atividade                                                        |
-| `/activity/[slug]/record` | Lançamento manual de um registro na atividade                              |
-| `/record`                 | Todos os registros, com filtro por atividade e paginação                   |
-| `/category`               | Grade com as categorias próprias + os 17 ODS padrão                        |
-| `/category/new`           | Cadastro de categoria própria                                              |
-| `/category/[id]`          | Edição da categoria própria                                                |
-| `/category/[id]/activity` | Atividades vinculadas à categoria                                          |
-| `/metric`                 | Catálogo de tipos de medição (chuva, energia, vento, resíduos...)          |
-| `/metric/new`             | Cadastro de tipo de medição                                                |
-| `/metric/[id]`            | Edição do tipo de medição                                                  |
-| `/device`                 | Tokens dos dispositivos IoT e exemplo de envio                             |
-| `/device/new`             | Cadastro de dispositivo (gera o token)                                     |
-| `/user`                   | Equipe com acesso e seus perfis                                            |
-| `/user/new`               | Cadastro de usuário                                                        |
-| `/user/[id]`              | Edição do usuário                                                          |
-| `/university`             | Dados institucionais, logo e imagem do mapa do campus                      |
+| Rota                      | Tela                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `/`                       | Dashboard da universidade: indicadores, gráficos, mapa e últimas movimentações |
+| `/activity`               | Lista de atividades com busca, tipo, status e filtro por categoria             |
+| `/activity/new`           | Cadastro de atividade: dados, link do projeto, pin no mapa, ODS e responsáveis |
+| `/activity/[slug]`        | Tela da atividade: movimentações (ações), informações e local                  |
+| `/activity/[slug]/edit`   | Edição da atividade                                                            |
+| `/project-template`       | Template da página externa do projeto (pública, sem login)                     |
+| `/movement`               | Todas as movimentações das ações, com filtros por nome, ação, usuário e data   |
+| `/category`               | Grade com as categorias próprias + os 17 ODS padrão                            |
+| `/category/new`           | Cadastro de categoria própria                                                  |
+| `/category/[id]`          | Edição da categoria própria                                                    |
+| `/category/[id]/activity` | Atividades vinculadas à categoria                                              |
+| `/user`                   | Equipe com acesso e seus perfis                                                |
+| `/user/new`               | Cadastro de usuário                                                            |
+| `/user/[id]`              | Edição do usuário                                                              |
+| `/university`             | Dados institucionais, logo e imagem do mapa do campus                          |
 
 ### Públicas
 
@@ -70,10 +65,10 @@ Variáveis:
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `/login`                               | Entrada por e-mail e senha                                                                             |
 | `/public/[university]/map`             | Mapa do campus com os pins das atividades, busca e filtros                                             |
-| `/public/[university]/activity/[slug]` | Dashboard público da atividade com gráficos e registros                                                |
+| `/public/[university]/activity/[slug]` | Painel público da atividade; nas ações, total realizado e movimentações                                |
 | `/map`                                 | Resolve as universidades pela API: uma redireciona direto para o mapa dela, mais de uma mostra a lista |
 
-O `middleware.ts` protege tudo que não está em `/login`, `/map` e `/public/*`, redirecionando para o login com `callbackUrl`.
+O `middleware.ts` protege tudo que não está em `/login`, `/map`, `/project-template` e `/public/*`, redirecionando para o login com `callbackUrl`.
 
 ## Autenticação (Auth.js)
 
@@ -96,16 +91,17 @@ Usuários criados pelo seed da API (mesma senha `smart@123456`):
 | `acoes@smartcampus.dev`    | Gerenciamento de ações    |
 
 São os três perfis do sistema. O administrador faz tudo; **Gerenciamento de ações** só cria e altera
-atividades do tipo _ação_ (com os registros e as medições delas) e **Gerenciamento de projetos** só
-as do tipo _projeto_ — a API recusa com `403` fora do escopo. Os três leem tudo. O usuário não tem
+atividades do tipo _ação_ e lança as movimentações delas, e **Gerenciamento de projetos** só
+gerencia as do tipo _projeto_ — a API recusa com `403` fora do escopo. Os três leem tudo. O usuário não tem
 campo de cargo.
 
 ## Tela de login
 
 Baseada no bloco `login-04` do shadcn (`npx shadcn@latest add login-04`), com os ajustes do projeto:
 
-- formulário à esquerda, imagem do campus à direita (`public/brand/smart-campus-login.svg`);
-- logo acima do título (`public/brand/smart-campus-logo.svg`);
+- formulário à esquerda e, à direita, o logo da Unoesc sobre fundo `#E6E6E7`, separados por uma linha cinza (`border-l border-zinc-300`);
+- logo do Smart Campus acima do título (`public/brand/smart-campus-logo.svg`);
+- logo da Unoesc (`public/brand/unoesc-logo.png`) centralizado no painel, sem textos embaixo;
 - sem login social (Apple, Google e Meta foram removidos);
 - no lugar do "Sign up" fica o link **Ver o mapa público de projetos**;
 - ao clicar em **Entrar** aparece um toast de carregamento que vira sucesso ou erro;
@@ -119,8 +115,8 @@ Baseada no bloco `login-04` do shadcn (`npx shadcn@latest add login-04`), com os
 A navegação usa o bloco `sidebar-07` do shadcn (`npx shadcn@latest add sidebar-07`):
 
 - `components/layout/app-sidebar.tsx` — `Sidebar collapsible="icon"`, com a marca no topo, os grupos
-  **Acompanhamento** (dashboard, atividades, registros) e **Cadastros** (categorias, tipos de medição,
-  dispositivos, usuários, universidade), o atalho do mapa público e o menu do usuário no rodapé;
+  **Acompanhamento** (dashboard, atividades, movimentações) e **Cadastros** (categorias, usuários, universidade), o
+  atalho do mapa público e o menu do usuário no rodapé;
 - o botão do cabeçalho (`SidebarTrigger`) recolhe a barra para uma faixa de ícones com tooltip (o
   logo e o avatar ficam com `shrink-0` e os textos com `group-data-[collapsible=icon]:hidden`, para o
   ícone não ser cortado), e a
@@ -149,47 +145,62 @@ título da tela).
 ## Telas de cadastro
 
 Nenhum cadastro acontece em modal: cada um tem a sua própria tela (`/category/new`, `/user/[id]`,
-`/activity/[slug]/record`, ...). O padrão de todas elas:
+`/activity/new`, ...). O padrão de todas elas:
 
 - **um único botão** — _Adicionar ..._ ou _Modificar ..._ — que grava tudo (dados, imagens,
-  categorias, responsáveis, medições) em uma só ação; não existe botão Cancelar nem salvamento em
-  partes;
+  categorias, responsáveis, link do projeto) em uma só ação; não existe botão Cancelar nem salvamento
+  em partes;
 - o botão fica **no topo da tela**, no cabeçalho, e não no fim do formulário: ele é ligado ao
   `<form>` pelo atributo `form`, então funciona mesmo estando fora dele;
 - o formulário não repete textos explicativos: o título e a descrição da tela ficam no **cabeçalho**;
 - ao clicar, um **toast de carregamento** ("Cadastrando a categoria...") vira sucesso ou erro
   (`lib/feedback.ts`, `submitWithToast`);
 - depois de gravar, o usuário **volta para a listagem** correspondente — a tela não fica aberta
-  esperando um novo cadastro. O registro de uma atividade volta para a tela da atividade.
+  esperando um novo cadastro.
 
 A tela **Universidade** segue a mesma regra: dados institucionais, logo e mapa são gravados juntos
 pelo botão _Modificar universidade_.
 
+No formulário da atividade o campo **Link do projeto** só aparece quando o tipo é _Projeto_, e aí é
+obrigatório (URL `http`/`https`, até 500 caracteres); ações são gravadas sem link.
+
+### Exceção: movimentar ação
+
+A **única exceção** à regra do modal é a movimentação de uma ação. O botão _Movimentar ação_ (na
+grade de atividades e no topo da tela da atividade, só para os perfis que gerenciam ações) abre o
+modal `components/activity/movement-dialog.tsx` com **Nome**, **Descrição**, **Quantidade** (maior
+que zero, aceita decimais com vírgula) e **Data** (já vem com o dia de hoje). Ele segue o resto do
+padrão: um único botão, _Adicionar movimentação_, com toast de carregamento que vira sucesso ou erro.
+Movimentações não são editadas nem excluídas depois de lançadas.
+
 ## Grades, filtros e exclusão
 
 - Em toda grade a **primeira coluna é Editar**, com o link para a tela de edição do item.
+- Na grade de atividades a coluna seguinte é **Ação**: em projeto mostra o botão _Abrir projeto_
+  (abre o link em nova aba; projeto antigo, ainda sem link, mostra _Sem link_) e em ação mostra
+  _Movimentar ação_ (só para os perfis que gerenciam ações). A coluna **Movimentado** mostra a soma
+  das quantidades movimentadas (`-` nos projetos).
 - Toda grade é **paginada em 10 linhas** (`components/shared/data-pagination.tsx`, em cima do
   `pagination` do shadcn): o rodapé mostra "Página X de Y · N itens" e os números com _Anterior_ /
   _Próxima_; com 10 itens ou menos aparece só a contagem.
-  - **Paginação na API** (`page` + `perPage`) em atividades, registros, usuários e atividades da
-    categoria — o banco devolve só a página pedida;
-  - **Paginação no cliente** (`hooks/use-paged-list.ts`) nas listas que a API devolve inteiras:
-    categorias, tipos de medição, dispositivos e medições da atividade;
+  - **Paginação na API** (`page` + `perPage`) em atividades, movimentações da atividade, usuários e
+    atividades da categoria — o banco devolve só a página pedida;
+  - **Paginação no cliente** (`hooks/use-paged-list.ts`) nas listas que a API devolve inteiras, como
+    a de categorias;
   - mudar um filtro ou a busca volta para a página 1.
 - Toda grade tem uma barra de filtros (`components/shared/filter-bar.tsx`):
 
-| Tela             | Filtros                                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Atividades       | nome, tipo (projeto/ação), status, categorias (combobox de seleção múltipla), início a partir de, encerramento até   |
-| Categorias       | nome, situação, uso (todas / apenas com atividades / apenas sem atividades), tipo (padrão ODS / criadas manualmente) |
-| Usuários         | nome, perfil, situação                                                                                               |
-| Dispositivos IoT | nome, situação (ativo/revogado), atividade                                                                           |
-| Tipos de medição | nome, unidade, tipo do valor, agregação, uso (todos / com atividades / sem atividades)                               |
-| Registros        | atividade, data inicial e data final — já abertas no **dia anterior** e no **dia seguinte**                          |
+| Tela          | Filtros                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Atividades    | nome, tipo (projeto/ação), status, categorias (combobox de seleção múltipla), início a partir de, encerramento até   |
+| Categorias    | nome, situação, uso (todas / apenas com atividades / apenas sem atividades), tipo (padrão ODS / criadas manualmente) |
+| Usuários      | nome, perfil, situação                                                                                               |
+| Movimentações | nome (também busca na descrição e no título da ação), ação, lançado por, data da movimentação (período)              |
 
-- **Não existe exclusão** em nenhuma tela: categorias, usuários, atividades, medições, registros e
-  tokens não podem ser apagados (a API também não expõe rotas `DELETE` para eles). Para retirar algo
-  de circulação use _Usuário ativo_ / _Categoria ativa_, o status da atividade ou _Revogar_ no token.
+- **Não existe exclusão** em nenhuma tela: categorias, usuários, atividades e movimentações não podem
+  ser apagados (a API também não expõe rotas `DELETE` para eles), e movimentações também não são
+  editadas. Para retirar algo de circulação use _Usuário ativo_ / _Categoria ativa_ ou o status da
+  atividade.
 - As 17 categorias dos ODS aparecem como **Padrão** na coluna Editar: são do sistema e não podem ser
   alteradas — apenas consultadas em _Atividades_.
 
@@ -197,22 +208,53 @@ pelo botão _Modificar universidade_.
 
 O dashboard mostra só as primeiras linhas de cada bloco e oferece um caminho para o resto:
 
-| Bloco                    | Mostra       | Botão                                      |
-| ------------------------ | ------------ | ------------------------------------------ |
-| Atividades recentes      | 5 atividades | _Ver as N atividades_ → `/activity`        |
-| Últimos registros        | 6 registros  | _Ver todos os registros_ → `/record`       |
-| Atividades por categoria | 5 categorias | _Ver as N categorias em uso_ → `/category` |
+| Bloco                    | Mostra          | Botão                                      |
+| ------------------------ | --------------- | ------------------------------------------ |
+| Atividades recentes      | 5 atividades    | _Ver as N atividades_ → `/activity`        |
+| Últimas movimentações    | 6 movimentações | _Ver todas as movimentações_ → `/movement` |
+| Atividades por categoria | 5 categorias    | _Ver as N categorias em uso_ → `/category` |
+
+Além dos blocos, o dashboard tem o card **Movimentações no período** e o gráfico **Movimentações
+lançadas** (`components/charts/movements-timeline-chart.tsx`, pela data de cada movimentação); a
+grade de atividades recentes mostra a coluna **Movimentado**.
 
 Cada categoria do bloco _Atividades por categoria_ (barra do gráfico ou etiqueta) abre
-`/category/[id]/activity`, com todos os projetos e ações vinculados a ela. Na tela da atividade a aba
-**Registros** também mostra 6 e leva para `/record?activity=<id>` quando há mais.
+`/category/[id]/activity`, com todos os projetos e ações vinculados a ela.
+
+## Materiais do projeto
+
+Quando a atividade é um **projeto**, o formulário (depois do card _Local no campus_) e a aba
+_Informações_ da tela do projeto mostram o card **Materiais do projeto**
+(`components/activity/project-kit.tsx`):
+
+- **Baixar imagem do local no mapa** — só aparece quando o pin já está marcado. Gera no navegador um
+  PNG com a imagem do mapa da universidade no tamanho original e o pin na cor da primeira categoria
+  (`lib/map-pin-image.ts`, via canvas). No formulário vale o local escolhido na hora, mesmo antes de
+  salvar. A imagem do mapa vem da API, que libera CORS para o front; se o mapa estiver num bucket R2 sem
+  CORS, a geração falha com um aviso.
+- **Abrir template de página** — abre `/project-template` em nova aba: o mesmo formato da antiga tela
+  de projeto (cabeçalho, card de dados, indicadores, gráficos, últimos registros, local no campus e
+  sobre o projeto), com áreas pontilhadas indicando onde fica cada informação, sem dados fictícios.
+  A rota é pública (`middleware.ts`) para quem monta a página do projeto fora do sistema.
+
+## Tela da atividade
+
+`/activity/[slug]` tem no topo os botões _Página pública_, _Editar_ e, conforme o tipo, _Abrir
+projeto_ (projeto, abre o link em nova aba) ou _Movimentar ação_ (ação, abre o modal). As abas são:
+
+- **Movimentações** (só em ações): cards _Total realizado_ e _Movimentações_, os gráficos
+  _Quantidade por dia_ (barras) e _Total realizado_ (área acumulada) do shadcn chart
+  (`components/charts/movement-charts.tsx`) e a tabela com data, nome, descrição, quantidade e quem
+  lançou, paginada em 10;
+- **Informações**: dados da atividade, com o link do projeto (projetos) ou o total realizado (ações);
+- **Local**: o pin no mapa do campus.
 
 ## Responsáveis da atividade
 
 Uma atividade pode ter **vários responsáveis**. O campo funciona igual ao de categorias
-(`components/activity/user-combobox.tsx`): abre um combobox com busca por nome, e-mail ou cargo,
+(`components/activity/user-combobox.tsx`): abre um combobox com busca por nome ou e-mail,
 marca com check quem já foi escolhido e lista os selecionados como etiquetas removíveis abaixo do
-campo. A tela da atividade mostra os responsáveis em etiquetas com o cargo de cada um.
+campo. A tela da atividade mostra os responsáveis em etiquetas com o nome de cada um.
 
 No banco existe a tabela de junção `ActivityResponsible`; a API recebe e devolve
 `responsibleIds` / `responsibles`.
@@ -220,25 +262,38 @@ No banco existe a tabela de junção `ActivityResponsible`; a API recebe e devol
 ## Modal do mapa público
 
 Ao clicar em um pin, o modal mostra cada informação com o seu rótulo:
-**Título**, **Descrição**, **Categorias**, **Tipo**, **Situação**, **Local**, **Início**, **Registros** e
-**Medições** — e o botão _Ver informações gerais_ leva ao dashboard público da atividade, que usa os
-mesmos rótulos. Os cartões abaixo do mapa têm só o botão _Informações gerais_; para ver a atividade no
-mapa, clique no pin.
+**Título**, **Descrição**, **Categorias**, **Tipo**, **Situação**, **Local**, **Início** e
+**Movimentações** (quantidade lançada). O botão _Ver informações gerais_ abre o link do projeto em nova aba quando a
+atividade é um projeto; ações (e projetos antigos ainda sem link) vão para a página pública da
+atividade (`/public/[university]/activity/[slug]`), que usa os mesmos rótulos. Os cartões abaixo do
+mapa têm só o botão _Informações gerais_, com o mesmo destino; para ver a atividade no mapa, clique no
+pin. A regra do destino fica em `lib/activity-links.ts`.
+
+## Informações gerais da atividade (pública)
+
+A página `/public/[university]/activity/[slug]` mantém o layout original da tela (card de dados
+no topo, bloco de dois terços ao lado do _Local no campus_ e _Sobre a atividade_ no fim). No card de
+dados, **Registros** e **Medições** viraram **Movimentações** e **Total realizado**; o seletor de
+agrupamento e os gráficos de medição saíram, e no lugar deles, nas ações, ficam os gráficos
+_Quantidade por dia_ e _Total realizado_ (`components/charts/movement-charts.tsx`); e o bloco que listava os últimos registros agora lista as
+movimentações da ação (`components/activity/movement-list.tsx`: tabela no desktop, cartões no
+celular), atualizadas em tempo real.
 
 ## Limite dos textos
 
-| Campo                                                                                                                    | Limite         |
-| ------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| Título da atividade, nome de pessoa, categoria, tipo de medição, dispositivo e referência do local                       | 50 caracteres  |
-| Resumo e descrição da atividade, descrição de categoria e de tipo de medição, observação do registro e descrição do mapa | 400 caracteres |
-| Nome da universidade                                                                                                     | 80 caracteres  |
+| Campo                                                                                                  | Limite         |
+| ------------------------------------------------------------------------------------------------------ | -------------- |
+| Título da atividade, nome de pessoa, categoria e referência do local                                   | 50 caracteres  |
+| Resumo e descrição da atividade, descrição de categoria, descrição da movimentação e descrição do mapa | 400 caracteres |
+| Nome da universidade e nome da movimentação                                                            | 80 caracteres  |
+| Link do projeto                                                                                        | 500 caracteres |
 
 Os campos têm `maxLength`, então o navegador já impede passar do limite, e a API valida de novo com
 Zod (devolve `422` se alguém tentar por fora da tela).
 
 ## Nomes longos
 
-Nome de atividade, categoria, usuário, dispositivo ou tipo de medição não estoura mais o layout:
+Nome de atividade, categoria, usuário ou movimentação não estoura mais o layout:
 
 - nas grades o texto ocupa no máximo duas linhas (`line-clamp-2`) dentro de uma célula com largura
   máxima, com reticências no fim;
@@ -252,7 +307,8 @@ Nome de atividade, categoria, usuário, dispositivo ou tipo de medição não es
 - Nenhum campo de data usa o seletor nativo do navegador: filtros de período usam o **Range Calendar**
   e campos de uma data usam o **Calendar** do shadcn, em português
   (`components/shared/date-range-picker.tsx` e `components/shared/date-picker.tsx`, sobre
-  `components/ui/calendar.tsx`). No registro manual a data vem do Calendar e a hora de um campo ao lado.
+  `components/ui/calendar.tsx`). No modal de movimentação a data vem do Calendar, já preenchida com
+  o dia de hoje.
 - Nenhum campo de imagem pede caminho: `components/shared/image-upload-field.tsx` mostra a prévia,
   e é a **própria prévia que abre o seletor de arquivos** do computador — não há botão de trocar. Ao
   escolher, o arquivo sobe na hora (`POST /uploads/file`) com toast de carregamento e a URL devolvida
@@ -272,6 +328,8 @@ Nome de atividade, categoria, usuário, dispositivo ou tipo de medição não es
 - No cadastro da atividade o local é salvo junto (`mapX`, `mapY`, `locationLabel`); na tela da atividade é possível alterar o pin depois (`PUT /activities/:id/location`).
 - A imagem de exemplo `public/campus-map.svg` (1600x1000) é usada enquanto a universidade não envia o mapa real. Prefira imagens em 16:10.
 - No mapa público a descrição do mapa aparece **acima da imagem**, logo abaixo do campo de busca por nome.
+- Ao lado da busca por nome fica o select **Tipo** (_Todos_, _Projetos_, _Ações_). Como a linha da busca quebra quando falta espaço, no celular ele desce para baixo do campo. O valor vai como `kind` para a lista de atividades e para a de categorias.
+- O mapa público e a página pública da atividade mantêm o layout original, centralizado em até 1280 px (`mx-auto max-w-7xl`).
 - **Zoom**: os mapas grandes (mapa público, dashboard, local da atividade e o diálogo de marcar o pin) têm dois botões no canto superior direito da imagem, _Aumentar zoom_ e _Diminuir zoom_, de 100% até 300% de 50% em 50%. Ao aproximar, a imagem passa a rolar dentro do quadro (o quadro não muda de tamanho) e o zoom mantém o centro do que estava na tela. Os pins continuam em porcentagem da imagem, então acompanham o zoom sem sair do lugar, e o clique para marcar o local continua exato em qualquer aproximação. Trocar a imagem do mapa volta o zoom para 100%.
 
 ## Categorias e ODS
@@ -283,8 +341,9 @@ Nome de atividade, categoria, usuário, dispositivo ou tipo de medição não es
   - abaixo, a **galeria** (`public/icons/custom-*.svg`) em cartões com a imagem sobre a cor da categoria e o nome de cada uma; a escolhida fica com borda destacada e um check no canto;
   - por último, **Imagem própria**, para enviar um arquivo do computador (SVG, PNG ou WEBP), que substitui a opção da galeria.
 - `npm run generate:icons` regenera os SVGs dos ODS e da galeria (`scripts/generate-sdg-icons.mjs`).
-- No mapa público o filtro de categorias fica **abaixo do mapa** e lista **apenas as categorias que têm atividade** naquele mapa, com o total de cada uma — categoria sem atividade não aparece (nem os ODS não usados). Sem nenhuma selecionada aparecem todas as atividades da universidade; ao clicar, apenas as categorias marcadas. Quando nenhuma categoria tem atividade, a barra não é exibida.
-- A lista do filtro não muda enquanto o usuário filtra: os totais consideram todas as atividades públicas do mapa, então dá para trocar a seleção sem perder as opções.
+- No mapa público o filtro de categorias fica **abaixo do mapa** e lista **apenas as categorias que têm atividade** naquele mapa — categoria sem atividade não aparece (nem os ODS não usados). Sem nenhuma selecionada aparecem todas as atividades da universidade; ao clicar, apenas as categorias marcadas. Quando nenhuma categoria tem atividade, a barra não é exibida.
+- A barra (`components/filters/category-filter-bar.tsx`) mostra **só o ícone** de cada categoria (44 px), com o nome em tooltip ao passar o mouse, e os ícones quebram linha quando não cabem. Um badge vermelho redondo no canto superior direito do ícone mostra quantas atividades a categoria tem (acima de 99 mostra `99+`).
+- Os totais respeitam o filtro **Tipo**: com _Projetos_ ou _Ações_ selecionado, a contagem considera só as atividades daquele tipo, e as categorias que ficam com zero somem da barra e saem da seleção. A busca por nome e a seleção de categorias não mudam a lista, então dá para trocar a seleção sem perder as opções.
 - A tela administrativa de atividades continua com todas as categorias no filtro, inclusive as sem uso.
 
 ## Tempo real
@@ -292,11 +351,13 @@ Nome de atividade, categoria, usuário, dispositivo ou tipo de medição não es
 `hooks/use-realtime.ts` abre o WebSocket e, a cada evento, invalida somente as queries afetadas (`lib/query-keys.ts`):
 
 - O painel administrativo assina `university:<id>` usando o JWT da sessão (assinatura feita no `AppShell`, valendo para todas as telas internas).
-- As telas públicas assinam `activity:<id>` sem token, permitido porque a atividade é pública.
-- Eventos: `record.created`, `record.updated`, `record.deleted`, `activity.*`, `metric.*`, `category.changed`, `university.updated`.
+- A página pública da atividade assina `activity:<id>` sem token, permitido porque a atividade é pública.
+- O mapa público assina `public-university:<id>` (só com o slug, sem token): ação nova, pin movido e
+  movimentação lançada aparecem no mapa, nos cartões e nos contadores das categorias sem F5.
+- Eventos: `movement.created`, `activity.created`, `activity.updated`, `category.changed`, `university.updated`.
 - Reconexão automática a cada 4 s se a conexão cair (sem indicador na tela: a atualização acontece em silêncio).
 
-Resultado: quando um sensor envia uma medição, o dashboard (interno e público) atualiza os números, os gráficos e a lista de registros sem reload.
+Resultado: quando alguém lança uma movimentação, o dashboard interno e a página pública da ação atualizam os totais, o gráfico e a lista de movimentações sem reload.
 
 ## Cache das buscas
 
@@ -314,7 +375,7 @@ nenhuma.
 ```
 app/
   (app)/                 telas autenticadas (dashboard, atividades, categorias, ...)
-  public/[university]/   mapa público e dashboard público da atividade
+  public/[university]/   mapa público e informações gerais da atividade
   login/                 tela de login
   api/auth/[...nextauth] handlers do Auth.js
 auth.ts                  configuração do Auth.js
@@ -323,11 +384,12 @@ components/
   ui/                    componentes shadcn/ui
   layout/                shell (SidebarProvider) e sidebar
   map/                   mapa do campus e seletor de local
-  charts/                gráficos de métrica, série e categorias
-  activity/              formulário, tabela, comboboxes, medições e registros
-  category/, user/, metric/, device/, auth/, filters/, shared/
+  charts/                movements-timeline-chart e category-distribution-chart
+  activity/              formulário, tabela, comboboxes, modal e lista de movimentações
+  category/, user/, auth/, filters/, shared/
 hooks/                   use-api, use-queries, use-realtime
-lib/                     cliente HTTP, tipos, formatação, query keys, upload, toasts de salvamento
+lib/                     cliente HTTP, tipos, formatação, query keys, upload, toasts de salvamento,
+                         links da atividade
 public/                  mapa de exemplo, ícones dos ODS e da galeria, marca de exemplo (brand/)
 scripts/                 gerador dos SVGs
 ```

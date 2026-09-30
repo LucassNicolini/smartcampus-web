@@ -12,16 +12,18 @@ export function CategoryIcon({
   category,
   size = 32,
   className,
+  nativeTitle = true,
 }: {
   category: CategoryIconInput
   size?: number
   className?: string
+  nativeTitle?: boolean
 }) {
   return (
     <span
       className={cn('relative inline-flex shrink-0 overflow-hidden rounded-md', className)}
       style={{ width: size, height: size, backgroundColor: category.colorHex }}
-      title={category.name}
+      title={nativeTitle ? category.name : undefined}
     >
       {category.iconUrl ? (
         <Image

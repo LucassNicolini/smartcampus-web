@@ -15,30 +15,85 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CategoryFilterBar } from '@/components/filters/category-filter-bar'
 import { CampusMap } from '@/components/map/campus-map'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
 import { usePublicActivities, usePublicCategories, usePublicUniversity } from '@/hooks/use-queries'
+import { useRealtime } from '@/hooks/use-realtime'
+import { generalInfoLink } from '@/lib/activity-links'
 import { activityKindLabels, activityStatusLabels, formatDate, formatNumber } from '@/lib/format'
+import type { ActivityKind, MapActivity } from '@/lib/types'
+
+type KindFilter = 'all' | ActivityKind
+
+// Projetos abrem o link externo em nova aba; ações vão para a página pública da atividade.
+function GeneralInfoLink({
+  activity,
+  universitySlug,
+  children,
+  ...props
+}: {
+  activity: MapActivity
+  universitySlug: string
+  children: React.ReactNode
+} & Omit<React.ComponentProps<'a'>, 'href'>) {
+  const link = generalInfoLink(activity, universitySlug)
+
+  if (link.external) {
+    return (
+      <a {...props} href={link.href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    )
+  }
+
+  return (
+    <Link {...props} href={link.href}>
+      {children}
+    </Link>
+  )
+}
 
 export function PublicMapView({ universitySlug }: { universitySlug: string }) {
   const [search, setSearch] = useState('')
+  const [kind, setKind] = useState<KindFilter>('all')
   const [categories, setCategories] = useState<string[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
+  const kindParam = kind === 'all' ? undefined : kind
+
   const university = usePublicUniversity(universitySlug)
-  const categoryList = usePublicCategories(universitySlug)
-  const activities = usePublicActivities(universitySlug, {
-    search: search.trim() ? search.trim() : undefined,
-    categories: categories.length > 0 ? categories : undefined,
-  })
+
+  // Novas atividades, pins movidos e movimentações chegam pelo WebSocket, sem recarregar a página.
+  useRealtime({ universitySlug })
+  const categoryList = usePublicCategories(universitySlug, { kind: kindParam })
 
   const filterCategories = useMemo(
     () => (categoryList.data?.data ?? []).filter((category) => category.total > 0),
     [categoryList.data],
   )
+
+  // Ao trocar o tipo, categorias que ficaram sem atividade saem da seleção.
+  const activeCategories = useMemo(() => {
+    if (!categoryList.data) return categories
+    const available = new Set(filterCategories.map((category) => category.slug))
+    return categories.filter((slug) => available.has(slug))
+  }, [categories, categoryList.data, filterCategories])
+
+  const activities = usePublicActivities(universitySlug, {
+    search: search.trim() ? search.trim() : undefined,
+    categories: activeCategories.length > 0 ? activeCategories : undefined,
+    kind: kindParam,
+  })
 
   const pins = useMemo(
     () =>
@@ -105,6 +160,16 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
               className="pl-9"
             />
           </div>
+          <Select value={kind} onValueChange={(value) => setKind(value as KindFilter)}>
+            <SelectTrigger className="w-40" aria-label="Tipo de atividade">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="PROJECT">Projetos</SelectItem>
+              <SelectItem value="ACTION">Ações</SelectItem>
+            </SelectContent>
+          </Select>
           <Badge variant="secondary">
             {formatNumber(activities.data?.data.length ?? 0)} atividade(s)
           </Badge>
@@ -132,7 +197,7 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
         ) : filterCategories.length > 0 ? (
           <CategoryFilterBar
             categories={filterCategories}
-            selected={categories}
+            selected={activeCategories}
             onChange={setCategories}
           />
         ) : null}
@@ -148,7 +213,7 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                       {activityKindLabels[activity.kind]} · {activity.locationLabel ?? 'Campus'}
                     </p>
                   </div>
-                  <Badge variant="outline">{formatNumber(activity._count?.records ?? 0)}</Badge>
+                  <Badge variant="outline">{formatNumber(activity._count?.movements ?? 0)}</Badge>
                 </div>
 
                 <p className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
@@ -162,9 +227,9 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                 </div>
 
                 <Button asChild size="sm">
-                  <Link href={`/public/${universitySlug}/activity/${activity.slug}`}>
+                  <GeneralInfoLink activity={activity} universitySlug={universitySlug}>
                     Informações gerais
-                  </Link>
+                  </GeneralInfoLink>
                 </Button>
               </CardContent>
             </Card>
@@ -238,35 +303,19 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                      Registros
+                      Movimentações
                     </p>
-                    <p className="font-mono">{formatNumber(selected._count?.records ?? 0)}</p>
+                    <p className="font-mono">{formatNumber(selected._count?.movements ?? 0)}</p>
                   </div>
                 </div>
-
-                {selected.metrics && selected.metrics.length > 0 ? (
-                  <div className="space-y-1.5">
-                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                      Medições
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {selected.metrics.map((metric) => (
-                        <Badge key={metric.id} variant="secondary">
-                          {metric.label}
-                          {metric.unit ? ` (${metric.unit})` : ''}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
               </div>
 
               <DialogFooter>
                 <Button asChild>
-                  <Link href={`/public/${universitySlug}/activity/${selected.slug}`}>
+                  <GeneralInfoLink activity={selected} universitySlug={universitySlug}>
                     Ver informações gerais
                     <ArrowRight className="size-4" />
-                  </Link>
+                  </GeneralInfoLink>
                 </Button>
               </DialogFooter>
             </>

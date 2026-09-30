@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { Loader2, Plus, Trash2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,6 +21,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { CategoryCombobox } from '@/components/activity/category-combobox'
+import { ProjectKit } from '@/components/activity/project-kit'
 import { UserCombobox } from '@/components/activity/user-combobox'
 import { MapLocationPicker, type PickedLocation } from '@/components/map/map-location-picker'
 import { DatePicker } from '@/components/shared/date-picker'
@@ -28,40 +29,59 @@ import { PageShell } from '@/components/shared/page-header'
 import {
   useCategories,
   useCreateActivity,
-  useMetricTemplates,
   useUniversity,
   useUpdateActivity,
   useUsers,
-  type ActivityMetricInput,
 } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
-import { aggregationLabels, chartTypeLabels, valueTypeLabels } from '@/lib/format'
 import type { Activity } from '@/lib/types'
 
-const schema = z.object({
-  title: z
-    .string()
-    .min(3, 'Informe um título com ao menos 3 caracteres')
-    .max(50, 'O título aceita até 50 caracteres'),
-  summary: z.string().max(400, 'O resumo aceita até 400 caracteres').optional(),
-  description: z.string().max(400, 'A descrição aceita até 400 caracteres').optional(),
-  kind: z.enum(['PROJECT', 'ACTION']),
-  status: z.enum(['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED']),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-  isPublic: z.boolean(),
-})
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.includes('.')
+  } catch {
+    return false
+  }
+}
+
+const schema = z
+  .object({
+    title: z
+      .string()
+      .min(3, 'Informe um título com ao menos 3 caracteres')
+      .max(50, 'O título aceita até 50 caracteres'),
+    summary: z.string().max(400, 'O resumo aceita até 400 caracteres').optional(),
+    description: z.string().max(400, 'A descrição aceita até 400 caracteres').optional(),
+    kind: z.enum(['PROJECT', 'ACTION']),
+    status: z.enum(['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED']),
+    externalUrl: z.string().trim().max(500, 'O link aceita até 500 caracteres'),
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+    isPublic: z.boolean(),
+  })
+  .superRefine((values, context) => {
+    if (values.kind !== 'PROJECT') return
+
+    if (!values.externalUrl) {
+      context.addIssue({
+        code: 'custom',
+        path: ['externalUrl'],
+        message: 'Informe o link do projeto',
+      })
+      return
+    }
+
+    if (!isHttpUrl(values.externalUrl)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['externalUrl'],
+        message: 'Informe um link válido começando com http:// ou https://',
+      })
+    }
+  })
 
 type FormValues = z.infer<typeof schema>
-
-const emptyMetric: ActivityMetricInput = {
-  label: '',
-  unit: '',
-  valueType: 'NUMBER',
-  aggregation: 'SUM',
-  chartType: 'LINE',
-  colorHex: '#0f766e',
-}
 
 const FORM_ID = 'activity-form'
 
@@ -84,7 +104,6 @@ export function ActivityForm({
 
   const university = useUniversity()
   const categories = useCategories('all')
-  const templates = useMetricTemplates()
   const users = useUsers({ perPage: 100 })
   const createActivity = useCreateActivity()
   const updateActivity = useUpdateActivity()
@@ -104,15 +123,13 @@ export function ActivityForm({
         }
       : null,
   )
-  const [metrics, setMetrics] = useState<ActivityMetricInput[]>([])
-  const [templateToAdd, setTemplateToAdd] = useState<string>('')
 
   const {
     register,
     handleSubmit,
     setValue,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitted },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -121,6 +138,7 @@ export function ActivityForm({
       description: activity?.description ?? '',
       kind: activity?.kind ?? 'PROJECT',
       status: activity?.status ?? 'ACTIVE',
+      externalUrl: activity?.externalUrl ?? '',
       startDate: toDateInput(activity?.startDate),
       endDate: toDateInput(activity?.endDate),
       isPublic: activity?.isPublic ?? true,
@@ -136,39 +154,9 @@ export function ActivityForm({
     [categories.data],
   )
 
-  const addTemplateMetric = () => {
-    const template = (templates.data?.data ?? []).find((item) => item.id === templateToAdd)
-    if (!template) return
-
-    setMetrics((current) => [
-      ...current,
-      {
-        templateId: template.id,
-        label: template.name,
-        unit: template.unit,
-        valueType: template.valueType,
-        aggregation: template.aggregation,
-        chartType: template.chartType,
-        colorHex: template.colorHex,
-      },
-    ])
-    setTemplateToAdd('')
-  }
-
-  const updateMetric = (index: number, patch: Partial<ActivityMetricInput>) => {
-    setMetrics((current) =>
-      current.map((metric, position) => (position === index ? { ...metric, ...patch } : metric)),
-    )
-  }
-
   const onSubmit = handleSubmit(async (values) => {
     if (selectedCategories.length === 0) {
       toast.error('Selecione ao menos uma categoria (ODS ou categoria própria).')
-      return
-    }
-
-    if (!isEditing && metrics.some((metric) => !metric.label.trim())) {
-      toast.error('Todas as medições precisam de um nome.')
       return
     }
 
@@ -178,6 +166,7 @@ export function ActivityForm({
       description: values.description?.trim() ? values.description : null,
       kind: values.kind,
       status: values.status,
+      externalUrl: values.kind === 'PROJECT' ? values.externalUrl : null,
       startDate: values.startDate ? new Date(values.startDate).toISOString() : null,
       endDate: values.endDate ? new Date(values.endDate).toISOString() : null,
       isPublic: values.isPublic,
@@ -192,10 +181,7 @@ export function ActivityForm({
       () =>
         activity
           ? updateActivity.mutateAsync({ id: activity.id, body: payload })
-          : createActivity.mutateAsync({
-              ...payload,
-              metrics: metrics.map((metric, index) => ({ ...metric, position: index })),
-            }),
+          : createActivity.mutateAsync(payload),
       {
         loading: isEditing ? 'Salvando a atividade...' : 'Cadastrando a atividade...',
         success: isEditing ? 'Atividade atualizada.' : 'Atividade cadastrada.',
@@ -244,7 +230,9 @@ export function ActivityForm({
               <Label htmlFor="kind">Tipo</Label>
               <Select
                 value={watch('kind')}
-                onValueChange={(value) => setValue('kind', value as FormValues['kind'])}
+                onValueChange={(value) =>
+                  setValue('kind', value as FormValues['kind'], { shouldValidate: isSubmitted })
+                }
               >
                 <SelectTrigger id="kind">
                   <SelectValue />
@@ -274,12 +262,35 @@ export function ActivityForm({
               </Select>
             </div>
 
+            {watch('kind') === 'PROJECT' ? (
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="externalUrl">Link do projeto</Label>
+                <Input
+                  id="externalUrl"
+                  type="url"
+                  inputMode="url"
+                  maxLength={500}
+                  placeholder="https://site-do-projeto.edu.br"
+                  aria-invalid={Boolean(errors.externalUrl)}
+                  {...register('externalUrl')}
+                />
+                {errors.externalUrl ? (
+                  <p className="text-destructive text-sm">{errors.externalUrl.message}</p>
+                ) : (
+                  <p className="text-muted-foreground text-xs">
+                    Página onde o projeto é apresentado. O botão &quot;Ver informações gerais&quot;
+                    abre este link em uma nova aba.
+                  </p>
+                )}
+              </div>
+            ) : null}
+
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="summary">Resumo</Label>
               <Input
                 id="summary"
                 maxLength={400}
-                placeholder="Sensor IoT que mede o volume de chuva captado pelo telhado"
+                placeholder="Reaproveitamento da água da chuva captada pelo telhado"
                 {...register('summary')}
               />
             </div>
@@ -290,7 +301,7 @@ export function ActivityForm({
                 id="description"
                 rows={5}
                 maxLength={400}
-                placeholder="Contexto do projeto, equipe envolvida, metodologia de coleta..."
+                placeholder="Contexto da atividade, equipe envolvida, como é executada..."
                 {...register('description')}
               />
             </div>
@@ -382,172 +393,19 @@ export function ActivityForm({
           </CardContent>
         </Card>
 
-        {isEditing ? null : (
-          <Card>
-            <CardHeader>
-              <CardTitle>Medições da atividade</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="min-w-60 flex-1 space-y-2">
-                  <Label htmlFor="template">Usar um tipo de medição já cadastrado</Label>
-                  <Select value={templateToAdd} onValueChange={setTemplateToAdd}>
-                    <SelectTrigger id="template">
-                      <SelectValue placeholder="Selecione um tipo de medição" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(templates.data?.data ?? []).map((template) => (
-                        <SelectItem key={template.id} value={template.id}>
-                          {template.name}
-                          {template.unit ? ` (${template.unit})` : ''}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={addTemplateMetric}
-                  disabled={!templateToAdd}
-                >
-                  <Plus className="size-4" />
-                  Adicionar
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setMetrics((current) => [...current, { ...emptyMetric }])}
-                >
-                  Medição personalizada
-                </Button>
-              </div>
-
-              {metrics.length === 0 ? (
-                <p className="text-muted-foreground rounded-lg border border-dashed px-4 py-6 text-center text-sm">
-                  Nenhuma medição adicionada. Sem medições a atividade não recebe registros.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {metrics.map((metric, index) => (
-                    <div key={index} className="grid gap-3 rounded-lg border p-3 lg:grid-cols-12">
-                      <div className="space-y-1.5 lg:col-span-3">
-                        <Label>Nome</Label>
-                        <Input
-                          maxLength={50}
-                          value={metric.label}
-                          onChange={(event) => updateMetric(index, { label: event.target.value })}
-                          placeholder="Volume de chuva"
-                        />
-                      </div>
-                      <div className="space-y-1.5 lg:col-span-1">
-                        <Label>Unidade</Label>
-                        <Input
-                          value={metric.unit ?? ''}
-                          onChange={(event) => updateMetric(index, { unit: event.target.value })}
-                          placeholder="mm"
-                        />
-                      </div>
-                      <div className="space-y-1.5 lg:col-span-2">
-                        <Label>Tipo do valor</Label>
-                        <Select
-                          value={metric.valueType}
-                          onValueChange={(value) => updateMetric(index, { valueType: value })}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {Object.entries(valueTypeLabels).map(([value, label]) => (
-                              <SelectItem key={value} value={value}>
-                                {label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-1.5 lg:col-span-2">
-                        <Label>Agregação</Label>
-                        <Select
-                          value={metric.aggregation}
-                          onValueChange={(value) => updateMetric(index, { aggregation: value })}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {Object.entries(aggregationLabels).map(([value, label]) => (
-                              <SelectItem key={value} value={value}>
-                                {label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-1.5 lg:col-span-2">
-                        <Label>Gráfico</Label>
-                        <Select
-                          value={metric.chartType}
-                          onValueChange={(value) => updateMetric(index, { chartType: value })}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {Object.entries(chartTypeLabels).map(([value, label]) => (
-                              <SelectItem key={value} value={value}>
-                                {label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="flex items-end justify-between gap-2 lg:col-span-2">
-                        <div className="space-y-1.5">
-                          <Label>Meta</Label>
-                          <Input
-                            type="number"
-                            step="any"
-                            value={metric.targetValue ?? ''}
-                            onChange={(event) =>
-                              updateMetric(index, {
-                                targetValue: event.target.value ? Number(event.target.value) : null,
-                              })
-                            }
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label>Cor</Label>
-                          <Input
-                            type="color"
-                            className="h-9 w-14 p-1"
-                            value={metric.colorHex}
-                            onChange={(event) =>
-                              updateMetric(index, { colorHex: event.target.value })
-                            }
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() =>
-                            setMetrics((current) =>
-                              current.filter((_, position) => position !== index),
-                            )
-                          }
-                          aria-label="Remover medição"
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
+        {watch('kind') === 'PROJECT' ? (
+          <ProjectKit
+            title={watch('title')}
+            slug={activity?.slug}
+            location={location}
+            color={
+              (categories.data?.data ?? []).find(
+                (category) => category.id === selectedCategories[0],
+              )?.colorHex ?? '#0f766e'
+            }
+            mapImageUrl={university.data?.mapImageUrl}
+          />
+        ) : null}
       </form>
     </PageShell>
   )

@@ -7,13 +7,13 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart'
-import { formatBucket, formatCompact, formatNumber } from '@/lib/format'
+import { formatCompact, formatDayBucket, formatNumber } from '@/lib/format'
 
 const config: ChartConfig = {
-  total: { label: 'Registros', color: 'var(--chart-1)' },
+  total: { label: 'Movimentações', color: 'var(--chart-1)' },
 }
 
-export function RecordsTimelineChart({
+export function MovementsTimelineChart({
   series,
   className,
 }: {
@@ -21,7 +21,7 @@ export function RecordsTimelineChart({
   className?: string
 }) {
   const data = series.map((point) => ({
-    bucket: formatBucket(point.bucket, 'day'),
+    bucket: formatDayBucket(point.bucket),
     total: point.total,
   }))
 
@@ -29,7 +29,7 @@ export function RecordsTimelineChart({
     <ChartContainer config={config} className={className ?? 'aspect-[16/6] w-full'}>
       <AreaChart data={data} margin={{ left: 4, right: 12, top: 8 }}>
         <defs>
-          <linearGradient id="fill-records" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="fill-movements" x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor="var(--color-total)" stopOpacity={0.7} />
             <stop offset="95%" stopColor="var(--color-total)" stopOpacity={0.05} />
           </linearGradient>
@@ -50,7 +50,7 @@ export function RecordsTimelineChart({
           type="monotone"
           stroke="var(--color-total)"
           strokeWidth={2}
-          fill="url(#fill-records)"
+          fill="url(#fill-movements)"
         />
       </AreaChart>
     </ChartContainer>

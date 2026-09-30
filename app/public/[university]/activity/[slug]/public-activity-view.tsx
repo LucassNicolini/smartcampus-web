@@ -1,51 +1,25 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Database, Leaf } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { MetricChart } from '@/components/charts/metric-chart'
+import { MovementList } from '@/components/activity/movement-list'
+import { MovementCharts } from '@/components/charts/movement-charts'
 import { CampusMap } from '@/components/map/campus-map'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
-import { StatCard } from '@/components/shared/stat-card'
 import { useRealtime } from '@/hooks/use-realtime'
-import {
-  usePublicActivity,
-  usePublicActivityDashboard,
-  usePublicActivityRecords,
-} from '@/hooks/use-queries'
+import { usePublicActivity, usePublicActivityMovements } from '@/hooks/use-queries'
 import {
   activityKindLabels,
   activityStatusLabels,
   activityStatusStyles,
-  aggregationLabels,
   formatDate,
-  formatDateTime,
   formatNumber,
-  formatValueWithUnit,
-  granularityLabels,
-  sourceLabels,
 } from '@/lib/format'
-import type { Granularity } from '@/lib/types'
 
 export function PublicActivityView({
   universitySlug,
@@ -54,11 +28,7 @@ export function PublicActivityView({
   universitySlug: string
   activitySlug: string
 }) {
-  const [granularity, setGranularity] = useState<Granularity>('day')
-
   const detail = usePublicActivity(universitySlug, activitySlug)
-  const dashboard = usePublicActivityDashboard(universitySlug, activitySlug, { granularity })
-  const records = usePublicActivityRecords(universitySlug, activitySlug)
 
   useRealtime({
     universitySlug,
@@ -68,6 +38,9 @@ export function PublicActivityView({
 
   const activity = detail.data?.activity
   const university = detail.data?.university
+  const isAction = activity?.kind === 'ACTION'
+
+  const movements = usePublicActivityMovements(universitySlug, activitySlug, isAction)
 
   if (detail.isError) {
     return (
@@ -177,128 +150,42 @@ export function PublicActivityView({
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                      Registros
+                      Movimentações
                     </p>
-                    <p className="font-mono">{formatNumber(activity._count?.records ?? 0)}</p>
+                    <p className="font-mono">{formatNumber(activity._count?.movements ?? 0)}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                      Medições
+                      Total realizado
                     </p>
-                    <p className="font-mono">{formatNumber(activity.metrics.length)}</p>
+                    <p className="font-mono">{formatNumber(activity.movementsTotal ?? 0)}</p>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-muted-foreground text-sm">Agrupamento dos gráficos abaixo</p>
-              <Select
-                value={granularity}
-                onValueChange={(value) => setGranularity(value as Granularity)}
-              >
-                <SelectTrigger size="sm" className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(granularityLabels).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {dashboard.data && dashboard.data.metrics.length > 0 ? (
-              <>
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  {dashboard.data.metrics.map((metric) => (
-                    <StatCard
-                      key={metric.metricId}
-                      label={metric.label}
-                      value={formatValueWithUnit(metric.highlight, metric.unit)}
-                      hint={`${aggregationLabels[metric.aggregation]} · ${formatNumber(metric.count)} registros`}
-                      accent={`${metric.colorHex}22`}
-                    />
-                  ))}
-                </div>
-
-                <div className="grid gap-4 xl:grid-cols-2">
-                  {dashboard.data.metrics.map((metric) => (
-                    <Card key={metric.metricId}>
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                          <span
-                            className="size-3 rounded-full"
-                            style={{ backgroundColor: metric.colorHex }}
-                          />
-                          {metric.label}
-                          {metric.unit ? (
-                            <span className="text-muted-foreground text-xs">({metric.unit})</span>
-                          ) : null}
-                        </CardTitle>
-                        <CardDescription>
-                          Último valor: {formatValueWithUnit(metric.last, metric.unit)}
-                          {metric.lastRecordAt ? ` · ${formatDateTime(metric.lastRecordAt)}` : ''}
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <MetricChart metric={metric} granularity={granularity} />
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <EmptyState
-                icon={Database}
-                title="Sem dados publicados"
-                description="Esta atividade ainda não recebeu registros."
-              />
-            )}
+            {movements.data && movements.data.series.length > 0 ? (
+              <MovementCharts series={movements.data.series} />
+            ) : null}
 
             <div className="grid gap-4 xl:grid-cols-3">
               <Card className="xl:col-span-2">
                 <CardHeader>
-                  <CardTitle>Últimos registros</CardTitle>
-                  <CardDescription>Atualizados em tempo real</CardDescription>
+                  <CardTitle>Movimentações</CardTitle>
+                  <CardDescription>Atualizadas em tempo real</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {records.data && records.data.data.length > 0 ? (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Medição</TableHead>
-                          <TableHead className="text-right">Valor</TableHead>
-                          <TableHead>Origem</TableHead>
-                          <TableHead>Data</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {records.data.data.map((record) => (
-                          <TableRow key={record.id}>
-                            <TableCell className="font-medium">{record.metric.label}</TableCell>
-                            <TableCell className="text-right font-mono tabular-nums">
-                              {record.textValue ??
-                                (record.boolValue === null
-                                  ? formatValueWithUnit(record.numericValue, record.metric.unit)
-                                  : record.boolValue
-                                    ? 'Sim'
-                                    : 'Não')}
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant="outline">{sourceLabels[record.source]}</Badge>
-                            </TableCell>
-                            <TableCell className="text-muted-foreground text-xs">
-                              {formatDateTime(record.recordedAt)}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                  {movements.data && movements.data.data.length > 0 ? (
+                    <MovementList movements={movements.data.data} />
                   ) : (
-                    <EmptyState icon={Database} title="Nenhum registro publicado" />
+                    <EmptyState
+                      icon={Database}
+                      title={
+                        isAction
+                          ? 'Nenhuma movimentação publicada'
+                          : 'Projetos não recebem movimentações'
+                      }
+                    />
                   )}
                 </CardContent>
               </Card>

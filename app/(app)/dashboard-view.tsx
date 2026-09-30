@@ -6,8 +6,8 @@ import {
   Activity as ActivityIcon,
   ArrowRight,
   CalendarClock,
-  Database,
   MapPinned,
+  PackagePlus,
   Sprout,
   Users,
 } from 'lucide-react'
@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/table'
 import { CampusMap } from '@/components/map/campus-map'
 import { CategoryDistributionChart } from '@/components/charts/category-distribution-chart'
-import { RecordsTimelineChart } from '@/components/charts/records-timeline-chart'
+import { MovementsTimelineChart } from '@/components/charts/movements-timeline-chart'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageShell } from '@/components/shared/page-header'
@@ -43,9 +43,8 @@ import {
   activityStatusLabels,
   activityStatusStyles,
   formatDateTime,
+  formatDay,
   formatNumber,
-  formatRelative,
-  formatValueWithUnit,
 } from '@/lib/format'
 
 const periodOptions = [
@@ -55,7 +54,7 @@ const periodOptions = [
 ]
 
 const PREVIEW_LIMIT = 5
-const RECORDS_PREVIEW_LIMIT = 6
+const MOVEMENTS_PREVIEW_LIMIT = 6
 
 export function DashboardView() {
   const [days, setDays] = useState('30')
@@ -75,7 +74,7 @@ export function DashboardView() {
     }))
 
   const recentActivities = (overview.data?.recentActivities ?? []).slice(0, PREVIEW_LIMIT)
-  const recentRecords = (overview.data?.recentRecords ?? []).slice(0, RECORDS_PREVIEW_LIMIT)
+  const recentMovements = (overview.data?.recentMovements ?? []).slice(0, MOVEMENTS_PREVIEW_LIMIT)
   const topCategories = overview.data?.topCategories ?? []
 
   return (
@@ -121,10 +120,10 @@ export function DashboardView() {
             icon={Sprout}
           />
           <StatCard
-            label="Registros no período"
-            value={formatNumber(overview.data.totals.recordsInPeriod)}
-            hint={`${formatNumber(overview.data.totals.records)} no total`}
-            icon={Database}
+            label="Movimentações no período"
+            value={formatNumber(overview.data.totals.movementsInPeriod)}
+            hint={`${formatNumber(overview.data.totals.movements)} no total`}
+            icon={PackagePlus}
           />
           <StatCard
             label="No mapa do campus"
@@ -144,21 +143,21 @@ export function DashboardView() {
       <div className="grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader>
-            <CardTitle>Registros recebidos</CardTitle>
+            <CardTitle>Movimentações lançadas</CardTitle>
             <CardDescription>
-              Volume diário de medições enviadas por sensores e lançadas manualmente
+              Quantidade diária de movimentações das ações, pela data em que foram feitas
             </CardDescription>
           </CardHeader>
           <CardContent>
             {overview.isLoading ? (
               <Skeleton className="aspect-[16/6] w-full" />
-            ) : overview.data && overview.data.recordsSeries.length > 0 ? (
-              <RecordsTimelineChart series={overview.data.recordsSeries} />
+            ) : overview.data && overview.data.movementsSeries.length > 0 ? (
+              <MovementsTimelineChart series={overview.data.movementsSeries} />
             ) : (
               <EmptyState
-                icon={Database}
-                title="Nenhum registro no período"
-                description="Envie medições pela API de ingestão ou lance registros manualmente na atividade."
+                icon={PackagePlus}
+                title="Nenhuma movimentação no período"
+                description="Use o botão Movimentar ação na listagem de atividades para registrar o que foi feito."
               />
             )}
           </CardContent>
@@ -242,40 +241,48 @@ export function DashboardView() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Últimos registros</CardTitle>
-            <CardDescription>Chegando em tempo real</CardDescription>
+            <CardTitle>Últimas movimentações</CardTitle>
+            <CardDescription>Atualizadas em tempo real</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {overview.isLoading ? (
-              Array.from({ length: RECORDS_PREVIEW_LIMIT }).map((_, index) => (
+              Array.from({ length: MOVEMENTS_PREVIEW_LIMIT }).map((_, index) => (
                 <Skeleton key={index} className="h-12" />
               ))
-            ) : recentRecords.length > 0 ? (
+            ) : recentMovements.length > 0 ? (
               <>
-                {recentRecords.map((record) => (
-                  <div key={record.id} className="flex items-start justify-between gap-3 text-sm">
+                {recentMovements.map((movement) => (
+                  <div key={movement.id} className="flex items-start justify-between gap-3 text-sm">
                     <div className="min-w-0">
-                      <p className="truncate font-medium">{record.metric.label}</p>
+                      <p className="truncate font-medium">{movement.name}</p>
                       <p className="text-muted-foreground truncate text-xs">
-                        {record.activity?.title} · {formatRelative(record.recordedAt)}
+                        {movement.activity ? (
+                          <Link
+                            href={`/activity/${movement.activity.slug}`}
+                            className="hover:underline"
+                          >
+                            {movement.activity.title}
+                          </Link>
+                        ) : null}
+                        {' · '}
+                        {formatDay(movement.movedAt)}
                       </p>
                     </div>
                     <span className="shrink-0 font-mono text-sm tabular-nums">
-                      {record.textValue ??
-                        formatValueWithUnit(record.numericValue, record.metric.unit)}
+                      {formatNumber(movement.quantity)}
                     </span>
                   </div>
                 ))}
 
                 <Button asChild variant="ghost" size="sm" className="w-full">
-                  <Link href="/record">
-                    Ver todos os registros
+                  <Link href="/movement">
+                    Ver todas as movimentações
                     <ArrowRight className="size-4" />
                   </Link>
                 </Button>
               </>
             ) : (
-              <EmptyState icon={CalendarClock} title="Nenhum registro ainda" />
+              <EmptyState icon={CalendarClock} title="Nenhuma movimentação ainda" />
             )}
           </CardContent>
         </Card>
@@ -309,7 +316,7 @@ export function DashboardView() {
                   <TableHead>Tipo</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Categorias</TableHead>
-                  <TableHead className="text-right">Registros</TableHead>
+                  <TableHead className="text-right">Movimentado</TableHead>
                   <TableHead>Criada em</TableHead>
                 </TableRow>
               </TableHeader>
@@ -338,7 +345,9 @@ export function DashboardView() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-mono tabular-nums">
-                      {formatNumber(activity._count?.records ?? 0)}
+                      {activity.kind === 'ACTION'
+                        ? formatNumber(activity.movementsTotal ?? 0)
+                        : '-'}
                     </TableCell>
                     <TableCell className="text-muted-foreground text-xs">
                       {formatDateTime(activity.createdAt)}

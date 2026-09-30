@@ -6,14 +6,12 @@ import { signOut } from 'next-auth/react'
 import {
   Building2,
   ChevronsUpDown,
-  Cpu,
-  Database,
   ExternalLink,
-  Gauge,
   LayoutDashboard,
   Leaf,
   ListTree,
   LogOut,
+  PackagePlus,
   Sprout,
   Users,
 } from 'lucide-react'
@@ -47,15 +45,13 @@ const groups = [
     items: [
       { href: '/', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/activity', label: 'Atividades', icon: Sprout },
-      { href: '/record', label: 'Registros', icon: Database },
+      { href: '/movement', label: 'Movimentações', icon: PackagePlus },
     ],
   },
   {
     label: 'Cadastros',
     items: [
       { href: '/category', label: 'Categorias', icon: ListTree },
-      { href: '/metric', label: 'Tipos de medição', icon: Gauge },
-      { href: '/device', label: 'Dispositivos IoT', icon: Cpu },
       { href: '/user', label: 'Usuários', icon: Users },
       { href: '/university', label: 'Universidade', icon: Building2 },
     ],

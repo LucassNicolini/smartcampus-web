@@ -39,7 +39,7 @@ export function ActivityEditView({ slug }: { slug: string }) {
     <ActivityForm
       activity={activity.data}
       title={activity.data.title}
-      description="Dados, responsáveis, categorias e local no mapa. As medições são configuradas na aba Medições da atividade."
+      description="Dados, link do projeto, responsáveis, categorias e local no mapa."
     />
   )
 }

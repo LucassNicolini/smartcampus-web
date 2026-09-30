@@ -9,7 +9,7 @@ export default function NewActivityPage() {
   return (
     <ActivityForm
       title="Nova atividade"
-      description="Cadastre um projeto contínuo ou uma ação pontual, marque o local no mapa e defina as medições."
+      description="Cadastre um projeto (com o link externo dele) ou uma ação, escolha as categorias e marque o local no mapa."
     />
   )
 }

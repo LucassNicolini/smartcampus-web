@@ -6,16 +6,13 @@ import { queryKeys } from '@/lib/query-keys'
 import { useApi } from '@/hooks/use-api'
 import type {
   Activity,
-  ActivityDashboard,
-  ActivityMetric,
-  ActivityRecord,
+  ActivityKind,
+  ActivityMovement,
   Category,
   Collection,
   DashboardOverview,
-  Granularity,
-  IngestToken,
   MapActivity,
-  MetricTemplate,
+  MovementSeriesPoint,
   Paginated,
   PublicCategory,
   PublicUniversity,
@@ -32,7 +29,7 @@ export type ActivityListParams = {
   categories?: string[]
   startFrom?: string
   endTo?: string
-  sort?: 'recent' | 'title' | 'records'
+  sort?: 'recent' | 'title' | 'movements'
 }
 
 export function useUniversity() {
@@ -117,41 +114,13 @@ export function useActivity(slug: string) {
   })
 }
 
-export function useActivityDashboard(
-  activityId: string | undefined,
-  params: { granularity: Granularity },
-) {
-  const { request, isReady } = useApi()
-
-  return useQuery({
-    queryKey: queryKeys.activityDashboard(activityId ?? 'none', params),
-    queryFn: () =>
-      request<ActivityDashboard>(`/activities/${activityId}/dashboard`, {
-        query: { granularity: params.granularity },
-      }),
-    enabled: isReady && Boolean(activityId),
-  })
-}
-
-export type ActivityMetricInput = {
-  templateId?: string | null
-  key?: string
-  label: string
-  unit?: string | null
-  valueType: string
-  aggregation: string
-  chartType: string
-  colorHex: string
-  targetValue?: number | null
-  position?: number
-}
-
 export type ActivityInput = {
   title: string
   summary?: string | null
   description?: string | null
   kind: string
   status: string
+  externalUrl?: string | null
   locationLabel?: string | null
   mapX?: number | null
   mapY?: number | null
@@ -160,7 +129,6 @@ export type ActivityInput = {
   isPublic: boolean
   responsibleIds?: string[]
   categoryIds: string[]
-  metrics?: ActivityMetricInput[]
 }
 
 export function useCreateActivity() {
@@ -204,6 +172,68 @@ export function useUpdateActivityLocation() {
     }) => request<Activity>(`/activities/${id}/location`, { method: 'PUT', body }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['activities'] })
+    },
+  })
+}
+
+export function useActivityMovements(
+  activityId: string | undefined,
+  params: { page?: number; perPage?: number } = {},
+) {
+  const { request, isReady } = useApi()
+
+  return useQuery({
+    queryKey: queryKeys.activityMovements(activityId ?? 'none', params),
+    queryFn: () =>
+      request<
+        Paginated<ActivityMovement> & { totalQuantity: number; series: MovementSeriesPoint[] }
+      >(`/activities/${activityId}/movements`, { query: params }),
+    enabled: isReady && Boolean(activityId),
+  })
+}
+
+export type MovementListParams = {
+  page?: number
+  perPage?: number
+  search?: string
+  activityId?: string
+  createdById?: string
+  from?: string
+  to?: string
+}
+
+export function useMovements(params: MovementListParams = {}) {
+  const { request, isReady } = useApi()
+
+  return useQuery({
+    queryKey: queryKeys.movements(params),
+    queryFn: () =>
+      request<Paginated<ActivityMovement> & { totalQuantity: number }>('/movements', {
+        query: params,
+      }),
+    enabled: isReady,
+  })
+}
+
+export type MovementInput = {
+  name: string
+  description: string
+  quantity: number
+  movedAt: string
+}
+
+export function useCreateMovement() {
+  const { request } = useApi()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ activityId, body }: { activityId: string; body: MovementInput }) =>
+      request<ActivityMovement>(`/activities/${activityId}/movements`, { method: 'POST', body }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['activities'] })
+      void queryClient.invalidateQueries({ queryKey: ['movements'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      void queryClient.invalidateQueries({ queryKey: ['public'] })
     },
   })
 }
@@ -323,154 +353,6 @@ export function useUpdateUser() {
   })
 }
 
-export function useMetricTemplates() {
-  const { request, isReady } = useApi()
-
-  return useQuery({
-    queryKey: queryKeys.metricTemplates(),
-    queryFn: () => request<Collection<MetricTemplate>>('/metrics/templates'),
-    enabled: isReady,
-  })
-}
-
-export type MetricTemplateInput = {
-  name: string
-  description?: string | null
-  unit?: string | null
-  valueType: string
-  aggregation: string
-  chartType: string
-  colorHex: string
-}
-
-export function useCreateMetricTemplate() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (body: MetricTemplateInput) =>
-      request<MetricTemplate>('/metrics/templates', { method: 'POST', body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['metric-templates'] })
-    },
-  })
-}
-
-export function useUpdateMetricTemplate() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: Partial<MetricTemplateInput> }) =>
-      request<MetricTemplate>(`/metrics/templates/${id}`, { method: 'PATCH', body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['metric-templates'] })
-    },
-  })
-}
-
-export function useRestoreMetricTemplates() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: () =>
-      request<{ created: number }>('/metrics/templates/restore-defaults', { method: 'POST' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['metric-templates'] })
-    },
-  })
-}
-
-export function useAddActivityMetric() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ activityId, body }: { activityId: string; body: ActivityMetricInput }) =>
-      request<ActivityMetric>(`/metrics/activity/${activityId}`, { method: 'POST', body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['activities'] })
-    },
-  })
-}
-
-export function useRecords(
-  params: {
-    activityId?: string
-    metricId?: string
-    from?: string
-    to?: string
-    page?: number
-    perPage?: number
-  } = {},
-) {
-  const { request, isReady } = useApi()
-
-  return useQuery({
-    queryKey: queryKeys.records(params),
-    queryFn: () => request<Paginated<ActivityRecord>>('/records', { query: params }),
-    enabled: isReady,
-  })
-}
-
-export function useCreateRecord() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (body: {
-      activityId: string
-      metricId?: string
-      metricKey?: string
-      value: number | string | boolean
-      recordedAt?: string
-      note?: string | null
-    }) => request<{ data: ActivityRecord[] }>('/records', { method: 'POST', body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['records'] })
-      void queryClient.invalidateQueries({ queryKey: ['activities'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-    },
-  })
-}
-
-export function useIngestTokens() {
-  const { request, isReady } = useApi()
-
-  return useQuery({
-    queryKey: queryKeys.ingestTokens,
-    queryFn: () => request<Collection<IngestToken>>('/ingest-tokens'),
-    enabled: isReady,
-  })
-}
-
-export function useCreateIngestToken() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (body: { name: string; activityId?: string | null }) =>
-      request<IngestToken>('/ingest-tokens', { method: 'POST', body }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.ingestTokens })
-    },
-  })
-}
-
-export function useRevokeIngestToken() {
-  const { request } = useApi()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (id: string) =>
-      request<IngestToken>(`/ingest-tokens/${id}/revoke`, { method: 'POST' }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.ingestTokens })
-    },
-  })
-}
-
 export function useUploadsConfig() {
   const { request, isReady } = useApi()
 
@@ -495,25 +377,27 @@ export function usePublicUniversity(slug: string) {
   })
 }
 
-export function usePublicCategories(slug: string) {
+export function usePublicCategories(slug: string, params: { kind?: ActivityKind } = {}) {
   return useQuery({
-    queryKey: queryKeys.publicCategories(slug),
+    queryKey: queryKeys.publicCategories(slug, params),
     queryFn: () =>
-      apiRequest<Collection<PublicCategory>>(`/public/universities/${slug}/categories`),
+      apiRequest<Collection<PublicCategory>>(`/public/universities/${slug}/categories`, {
+        query: { kind: params.kind },
+      }),
     enabled: Boolean(slug),
   })
 }
 
 export function usePublicActivities(
   slug: string,
-  params: { search?: string; categories?: string[] } = {},
+  params: { search?: string; categories?: string[]; kind?: ActivityKind } = {},
 ) {
   return useQuery({
     queryKey: queryKeys.publicActivities(slug, params),
     queryFn: () =>
       apiRequest<{ university: PublicUniversity; data: MapActivity[] }>(
         `/public/universities/${slug}/activities`,
-        { query: { search: params.search, categories: params.categories } },
+        { query: { search: params.search, categories: params.categories, kind: params.kind } },
       ),
     enabled: Boolean(slug),
   })
@@ -530,30 +414,19 @@ export function usePublicActivity(university: string, activity: string) {
   })
 }
 
-export function usePublicActivityDashboard(
-  university: string,
-  activity: string,
-  params: { granularity: Granularity },
-) {
+export function usePublicActivityMovements(university: string, activity: string, enabled = true) {
   return useQuery({
-    queryKey: queryKeys.publicActivityDashboard(university, activity, params),
+    queryKey: queryKeys.publicActivityMovements(university, activity),
     queryFn: () =>
-      apiRequest<ActivityDashboard>(
-        `/public/universities/${university}/activities/${activity}/dashboard`,
-        { query: { granularity: params.granularity } },
-      ),
-    enabled: Boolean(university && activity),
-  })
-}
-
-export function usePublicActivityRecords(university: string, activity: string) {
-  return useQuery({
-    queryKey: queryKeys.publicActivityRecords(university, activity),
-    queryFn: () =>
-      apiRequest<Collection<ActivityRecord>>(
-        `/public/universities/${university}/activities/${activity}/records`,
-        { query: { limit: 20 } },
-      ),
-    enabled: Boolean(university && activity),
+      apiRequest<
+        Collection<ActivityMovement> & {
+          total: number
+          totalQuantity: number
+          series: MovementSeriesPoint[]
+        }
+      >(`/public/universities/${university}/activities/${activity}/movements`, {
+        query: { limit: 200 },
+      }),
+    enabled: enabled && Boolean(university && activity),
   })
 }

@@ -50,7 +50,7 @@ export function ActivityListView() {
   return (
     <PageShell
       title="Atividades"
-      description="Projetos e ações da universidade, com medições e localização no campus."
+      description="Projetos e ações da universidade, com link do projeto, movimentações das ações e localização no campus."
       actions={
         <Button asChild>
           <Link href="/activity/new">

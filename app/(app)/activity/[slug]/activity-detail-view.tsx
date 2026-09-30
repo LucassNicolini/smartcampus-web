@@ -2,39 +2,27 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Database, ExternalLink, MapPinned, Pencil, Plus } from 'lucide-react'
+import { ExternalLink, PackageOpen, PackagePlus, Pencil } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { MetricManager } from '@/components/activity/metric-manager'
-import { MetricChart } from '@/components/charts/metric-chart'
+import { MovementDialog } from '@/components/activity/movement-dialog'
+import { MovementList } from '@/components/activity/movement-list'
+import { ProjectKit } from '@/components/activity/project-kit'
+import { MovementCharts } from '@/components/charts/movement-charts'
 import { CampusMap } from '@/components/map/campus-map'
 import { MapLocationPicker, type PickedLocation } from '@/components/map/map-location-picker'
 import { CategoryIcon } from '@/components/shared/category-icon'
+import { DataPagination } from '@/components/shared/data-pagination'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageShell } from '@/components/shared/page-header'
 import { StatCard } from '@/components/shared/stat-card'
+import { useSessionUser } from '@/hooks/use-api'
 import {
   useActivity,
-  useActivityDashboard,
-  useRecords,
+  useActivityMovements,
   useUniversity,
   useUpdateActivityLocation,
 } from '@/hooks/use-queries'
@@ -43,26 +31,26 @@ import {
   activityKindLabels,
   activityStatusLabels,
   activityStatusStyles,
-  aggregationLabels,
   formatDate,
-  formatDateTime,
   formatNumber,
-  formatValueWithUnit,
-  granularityLabels,
-  sourceLabels,
 } from '@/lib/format'
-import type { Granularity } from '@/lib/types'
+import { canManageKind } from '@/lib/permissions'
 
-const RECORDS_PREVIEW = 6
+const MOVEMENTS_PER_PAGE = 10
 
 export function ActivityDetailView({ slug }: { slug: string }) {
-  const [granularity, setGranularity] = useState<Granularity>('day')
+  const [movementsPage, setMovementsPage] = useState(1)
+  const [isMoving, setIsMoving] = useState(false)
   const activityQuery = useActivity(slug)
   const activity = activityQuery.data
   const university = useUniversity()
+  const { user } = useSessionUser()
 
-  const dashboard = useActivityDashboard(activity?.id, { granularity })
-  const records = useRecords({ activityId: activity?.id, perPage: RECORDS_PREVIEW })
+  const isAction = activity?.kind === 'ACTION'
+  const movements = useActivityMovements(isAction ? activity?.id : undefined, {
+    page: movementsPage,
+    perPage: MOVEMENTS_PER_PAGE,
+  })
   const updateLocation = useUpdateActivityLocation()
 
   if (activityQuery.isLoading) {
@@ -89,6 +77,8 @@ export function ActivityDetailView({ slug }: { slug: string }) {
     )
   }
 
+  const canMove = isAction && canManageKind(user?.role, 'ACTION')
+
   const location: PickedLocation | null =
     activity.mapX !== null && activity.mapY !== null
       ? { mapX: activity.mapX, mapY: activity.mapY, locationLabel: activity.locationLabel }
@@ -107,7 +97,8 @@ export function ActivityDetailView({ slug }: { slug: string }) {
     )
   }
 
-  const totalRecords = records.data?.meta.total ?? activity._count?.records ?? 0
+  const totalMovements = movements.data?.meta.total ?? activity._count?.movements ?? 0
+  const totalQuantity = movements.data?.totalQuantity ?? activity.movementsTotal ?? 0
 
   return (
     <PageShell
@@ -115,21 +106,6 @@ export function ActivityDetailView({ slug }: { slug: string }) {
       description={activity.summary ?? undefined}
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={granularity}
-            onValueChange={(value) => setGranularity(value as Granularity)}
-          >
-            <SelectTrigger size="sm" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(granularityLabels).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
           {activity.isPublic && university.data?.slug ? (
             <Button asChild variant="outline" size="sm">
               <Link
@@ -147,12 +123,18 @@ export function ActivityDetailView({ slug }: { slug: string }) {
               Editar
             </Link>
           </Button>
-          {activity.metrics.length > 0 ? (
+          {activity.kind === 'PROJECT' && activity.externalUrl ? (
             <Button asChild size="sm">
-              <Link href={`/activity/${activity.slug}/record`}>
-                <Plus className="size-4" />
-                Novo registro
-              </Link>
+              <a href={activity.externalUrl} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="size-4" />
+                Abrir projeto
+              </a>
+            </Button>
+          ) : null}
+          {canMove ? (
+            <Button size="sm" onClick={() => setIsMoving(true)}>
+              <PackagePlus className="size-4" />
+              Movimentar ação
             </Button>
           ) : null}
         </div>
@@ -188,149 +170,147 @@ export function ActivityDetailView({ slug }: { slug: string }) {
         </div>
       ) : null}
 
-      <Tabs defaultValue="panel">
+      <Tabs defaultValue={isAction ? 'movements' : 'settings'}>
         <TabsList>
-          <TabsTrigger value="panel">Painel</TabsTrigger>
-          <TabsTrigger value="records">Registros</TabsTrigger>
-          <TabsTrigger value="metrics">Medições</TabsTrigger>
-          <TabsTrigger value="location">Local</TabsTrigger>
+          {isAction ? <TabsTrigger value="movements">Movimentações</TabsTrigger> : null}
           <TabsTrigger value="settings">Informações</TabsTrigger>
+          <TabsTrigger value="location">Local</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="panel" className="space-y-4">
-          {dashboard.isLoading ? (
-            <Skeleton className="h-72 w-full" />
-          ) : dashboard.data && dashboard.data.metrics.length > 0 ? (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {dashboard.data.metrics.map((metric) => (
-                  <StatCard
-                    key={metric.metricId}
-                    label={metric.label}
-                    value={formatValueWithUnit(metric.highlight, metric.unit)}
-                    hint={`${aggregationLabels[metric.aggregation]} · ${formatNumber(metric.count)} registros`}
-                    accent={`${metric.colorHex}22`}
-                  />
-                ))}
-              </div>
+        {isAction ? (
+          <TabsContent value="movements" className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <StatCard
+                label="Total realizado"
+                value={formatNumber(totalQuantity)}
+                hint="Soma das quantidades de todas as movimentações"
+                icon={PackageOpen}
+              />
+              <StatCard
+                label="Movimentações"
+                value={formatNumber(totalMovements)}
+                hint="Lançamentos feitos pela equipe"
+                icon={PackagePlus}
+              />
+            </div>
 
-              <div className="grid gap-4 xl:grid-cols-2">
-                {dashboard.data.metrics.map((metric) => (
-                  <Card key={metric.metricId}>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-base">
-                        <span
-                          className="size-3 rounded-full"
-                          style={{ backgroundColor: metric.colorHex }}
-                        />
-                        {metric.label}
-                        {metric.unit ? (
-                          <span className="text-muted-foreground text-xs">({metric.unit})</span>
-                        ) : null}
-                      </CardTitle>
-                      <CardDescription>
-                        Último valor: {formatValueWithUnit(metric.last, metric.unit)} ·{' '}
-                        {metric.lastRecordAt
-                          ? formatDateTime(metric.lastRecordAt)
-                          : 'sem registros'}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <MetricChart metric={metric} granularity={granularity} />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </>
-          ) : (
-            <EmptyState
-              icon={Database}
-              title="Nenhuma medição configurada"
-              description="Configure as medições da atividade para gerar gráficos e receber registros."
-            />
-          )}
-        </TabsContent>
+            {movements.data && movements.data.series.length > 0 ? (
+              <MovementCharts series={movements.data.series} />
+            ) : null}
 
-        <TabsContent value="records">
-          <Card>
-            <CardHeader>
-              <CardTitle>Últimos registros</CardTitle>
-              <CardDescription>
-                {formatNumber(totalRecords)} registro(s) recebido(s) de dispositivos IoT ou lançados
-                manualmente pela equipe
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {records.isLoading ? (
-                <Skeleton className="h-48 w-full" />
-              ) : records.data && records.data.data.length > 0 ? (
-                <>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Medição</TableHead>
-                        <TableHead className="text-right">Valor</TableHead>
-                        <TableHead>Origem</TableHead>
-                        <TableHead>Data</TableHead>
-                        <TableHead>Observação</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {records.data.data.map((record) => (
-                        <TableRow key={record.id}>
-                          <TableCell className="font-medium">{record.metric.label}</TableCell>
-                          <TableCell className="text-right font-mono tabular-nums">
-                            {record.textValue ??
-                              (record.boolValue === null
-                                ? formatValueWithUnit(record.numericValue, record.metric.unit)
-                                : record.boolValue
-                                  ? 'Sim'
-                                  : 'Não')}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline">{sourceLabels[record.source]}</Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground text-xs">
-                            {formatDateTime(record.recordedAt)}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground max-w-xs truncate text-xs">
-                            {record.note ?? '-'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-
-                  {totalRecords > RECORDS_PREVIEW ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Movimentações</CardTitle>
+                <CardDescription>
+                  Da data mais recente para a mais antiga. Movimentações lançadas não são editadas
+                  nem excluídas.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {movements.isLoading ? (
+                  <Skeleton className="h-48 w-full" />
+                ) : movements.data && movements.data.data.length > 0 ? (
+                  <>
+                    <MovementList movements={movements.data.data} showAuthor />
+                    <DataPagination
+                      page={movements.data.meta.page}
+                      totalPages={movements.data.meta.totalPages}
+                      total={movements.data.meta.total}
+                      itemLabel="movimentação(ões)"
+                      onPageChange={setMovementsPage}
+                    />
                     <div className="flex justify-center">
                       <Button asChild variant="outline" size="sm">
-                        <Link href={`/record?activity=${activity.id}`}>
-                          Ver os {formatNumber(totalRecords)} registros
+                        <Link href={`/movement?activity=${activity.id}`}>
+                          Ver na tela de movimentações
                         </Link>
                       </Button>
                     </div>
-                  ) : null}
-                </>
+                  </>
+                ) : (
+                  <EmptyState
+                    icon={PackageOpen}
+                    title="Nenhuma movimentação ainda"
+                    description="Use o botão Movimentar ação para registrar o que foi feito."
+                    action={
+                      canMove ? (
+                        <Button size="sm" onClick={() => setIsMoving(true)}>
+                          Movimentar ação
+                        </Button>
+                      ) : null
+                    }
+                  />
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        ) : null}
+
+        <TabsContent value="settings" className="space-y-4">
+          {activity.kind === 'PROJECT' ? (
+            <ProjectKit
+              title={activity.title}
+              slug={activity.slug}
+              location={location}
+              color={activity.categories[0]?.colorHex ?? '#0f766e'}
+              mapImageUrl={university.data?.mapImageUrl}
+            />
+          ) : null}
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Resumo</CardTitle>
+              <CardDescription>
+                Use o botão Editar no topo da tela para alterar estes dados
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <p className="text-muted-foreground text-xs uppercase">Início</p>
+                <p>{formatDate(activity.startDate)}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground text-xs uppercase">Encerramento</p>
+                <p>{formatDate(activity.endDate)}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground text-xs uppercase">Responsáveis</p>
+                {activity.responsibles.length > 0 ? (
+                  <p>{activity.responsibles.map((person) => person.name).join(', ')}</p>
+                ) : (
+                  <p>Não definido</p>
+                )}
+              </div>
+              {activity.kind === 'PROJECT' ? (
+                <div className="min-w-0">
+                  <p className="text-muted-foreground text-xs uppercase">Link do projeto</p>
+                  {activity.externalUrl ? (
+                    <a
+                      href={activity.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary block truncate hover:underline"
+                    >
+                      {activity.externalUrl}
+                    </a>
+                  ) : (
+                    <p>Não informado</p>
+                  )}
+                </div>
               ) : (
-                <EmptyState
-                  icon={Database}
-                  title="Nenhum registro ainda"
-                  description="Envie dados pela API de ingestão ou adicione um registro manual."
-                  action={
-                    activity.metrics.length > 0 ? (
-                      <Button asChild size="sm">
-                        <Link href={`/activity/${activity.slug}/record`}>Novo registro</Link>
-                      </Button>
-                    ) : null
-                  }
-                />
+                <div>
+                  <p className="text-muted-foreground text-xs uppercase">Total realizado</p>
+                  <p className="font-mono">{formatNumber(activity.movementsTotal ?? 0)}</p>
+                </div>
               )}
+              {activity.description ? (
+                <div className="sm:col-span-2 lg:col-span-4">
+                  <p className="text-muted-foreground text-xs uppercase">Descrição</p>
+                  <p className="whitespace-pre-line">{activity.description}</p>
+                </div>
+              ) : null}
             </CardContent>
           </Card>
-        </TabsContent>
-
-        <TabsContent value="metrics">
-          <MetricManager activityId={activity.id} metrics={activity.metrics} />
         </TabsContent>
 
         <TabsContent value="location" className="space-y-4">
@@ -371,49 +351,15 @@ export function ActivityDetailView({ slug }: { slug: string }) {
             </CardContent>
           </Card>
         </TabsContent>
-
-        <TabsContent value="settings" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Resumo</CardTitle>
-              <CardDescription>
-                Use o botão Editar no topo da tela para alterar estes dados
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <p className="text-muted-foreground text-xs uppercase">Início</p>
-                <p>{formatDate(activity.startDate)}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs uppercase">Encerramento</p>
-                <p>{formatDate(activity.endDate)}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs uppercase">Responsáveis</p>
-                {activity.responsibles.length > 0 ? (
-                  <p>{activity.responsibles.map((person) => person.name).join(', ')}</p>
-                ) : (
-                  <p>Não definido</p>
-                )}
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs uppercase">Registros</p>
-                <p className="flex items-center gap-1">
-                  <MapPinned className="size-3.5" />
-                  {formatNumber(activity._count?.records ?? 0)}
-                </p>
-              </div>
-              {activity.description ? (
-                <div className="sm:col-span-2 lg:col-span-4">
-                  <p className="text-muted-foreground text-xs uppercase">Descrição</p>
-                  <p className="whitespace-pre-line">{activity.description}</p>
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
+
+      {isAction ? (
+        <MovementDialog
+          activity={{ id: activity.id, title: activity.title }}
+          open={isMoving}
+          onOpenChange={setIsMoving}
+        />
+      ) : null}
     </PageShell>
   )
 }

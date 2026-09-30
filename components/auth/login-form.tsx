@@ -144,21 +144,17 @@ export function LoginForm({ className }: { className?: string }) {
             </FieldGroup>
           </form>
 
-          <div className="bg-muted relative hidden md:block">
-            <Image
-              src="/brand/smart-campus-login.svg"
-              alt="Campus da universidade"
-              fill
-              sizes="(max-width: 768px) 0px, 480px"
-              className="object-cover"
-              unoptimized
-              priority
-            />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-6">
-              <p className="text-sm font-semibold text-white">Smart Campus</p>
-              <p className="text-xs text-white/80">
-                Projetos e ações de sustentabilidade no campus
-              </p>
+          <div className="relative hidden border-l border-zinc-300 bg-[#E6E6E7] md:block">
+            <div className="absolute inset-0 flex items-center justify-center p-8">
+              <Image
+                src="/brand/unoesc-logo.png"
+                alt="Unoesc"
+                width={444}
+                height={351}
+                className="h-32 w-auto object-contain lg:h-40"
+                unoptimized
+                priority
+              />
             </div>
           </div>
         </CardContent>

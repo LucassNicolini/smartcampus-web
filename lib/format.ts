@@ -1,14 +1,6 @@
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import type {
-  ActivityKind,
-  ActivityStatus,
-  Granularity,
-  MetricAggregation,
-  MetricValueType,
-  RecordSource,
-  UserRole,
-} from './types'
+import type { ActivityKind, ActivityStatus, UserRole } from './types'
 
 const numberFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 const compactFormatter = new Intl.NumberFormat('pt-BR', {
@@ -25,15 +17,6 @@ export function formatCompact(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '-'
   if (Math.abs(value) < 10000) return numberFormatter.format(value)
   return compactFormatter.format(value)
-}
-
-export function formatValueWithUnit(
-  value: number | null | undefined,
-  unit?: string | null,
-): string {
-  const formatted = formatNumber(value)
-  if (formatted === '-') return formatted
-  return unit ? `${formatted} ${unit}` : formatted
 }
 
 export function formatDate(value: string | Date | null | undefined): string {
@@ -54,14 +37,17 @@ export function formatRelative(value: string | Date | null | undefined): string 
   return formatDistanceToNow(date, { locale: ptBR, addSuffix: true })
 }
 
-export function formatBucket(value: string, granularity: Granularity): string {
-  const date = parseISO(value)
+/**
+ * Datas gravadas sem hora (movimentações, início e fim) chegam como meia-noite UTC;
+ * lê só a parte da data para não voltar um dia no fuso do Brasil.
+ */
+export function formatDay(value: string | null | undefined): string {
+  if (!value) return '-'
+  return format(parseISO(value.slice(0, 10)), 'dd/MM/yyyy', { locale: ptBR })
+}
 
-  if (granularity === 'hour') return format(date, 'dd/MM HH:mm', { locale: ptBR })
-  if (granularity === 'month') return format(date, 'MMM/yy', { locale: ptBR })
-  if (granularity === 'week') return format(date, "'sem' dd/MM", { locale: ptBR })
-
-  return format(date, 'dd/MM', { locale: ptBR })
+export function formatDayBucket(value: string): string {
+  return format(parseISO(value.slice(0, 10)), 'dd/MM', { locale: ptBR })
 }
 
 export const activityKindLabels: Record<ActivityKind, string> = {
@@ -88,41 +74,6 @@ export const roleLabels: Record<UserRole, string> = {
   UNIVERSITY_ADMIN: 'Administrador',
   ACTION_MANAGER: 'Gerenciamento de ações',
   PROJECT_MANAGER: 'Gerenciamento de projetos',
-}
-
-export const valueTypeLabels: Record<MetricValueType, string> = {
-  NUMBER: 'Número decimal',
-  INTEGER: 'Número inteiro',
-  BOOLEAN: 'Sim / Não',
-  TEXT: 'Texto',
-}
-
-export const aggregationLabels: Record<MetricAggregation, string> = {
-  SUM: 'Soma',
-  AVG: 'Média',
-  MIN: 'Mínimo',
-  MAX: 'Máximo',
-  LAST: 'Último valor',
-  COUNT: 'Quantidade de registros',
-}
-
-export const chartTypeLabels: Record<'LINE' | 'BAR' | 'AREA', string> = {
-  LINE: 'Linha',
-  BAR: 'Barra',
-  AREA: 'Área',
-}
-
-export const sourceLabels: Record<RecordSource, string> = {
-  MANUAL: 'Manual',
-  DEVICE: 'Dispositivo',
-  IMPORT: 'Importação',
-}
-
-export const granularityLabels: Record<Granularity, string> = {
-  hour: 'Por hora',
-  day: 'Por dia',
-  week: 'Por semana',
-  month: 'Por mês',
 }
 
 export function initials(name: string): string {
