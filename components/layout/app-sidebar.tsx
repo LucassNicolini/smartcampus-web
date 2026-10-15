@@ -8,7 +8,6 @@ import {
   ChevronsUpDown,
   ExternalLink,
   LayoutDashboard,
-  Leaf,
   ListTree,
   LogOut,
   PackagePlus,
@@ -37,6 +36,8 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar'
 import { initials, roleLabels } from '@/lib/format'
+import { isAdministrator, managedActivityKind } from '@/lib/permissions'
+import { UnoescBrand } from '@/components/shared/unoesc-brand'
 import type { ShellUser } from '@/components/layout/app-shell'
 
 const groups = [
@@ -72,16 +73,14 @@ export function AppSidebar({ user }: { user: ShellUser }) {
             <SidebarMenuButton
               size="lg"
               asChild
+              tooltip="Unoesc"
               className="group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
             >
-              <Link href="/">
-                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg">
-                  <Leaf className="size-4" />
-                </div>
-                <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                  <span className="truncate font-medium">Smart Campus</span>
-                  <span className="truncate text-xs">{user.universityName ?? 'Plataforma'}</span>
-                </div>
+              <Link href="/" aria-label="Unoesc — página inicial">
+                <UnoescBrand
+                  className="w-full group-data-[collapsible=icon]:justify-center"
+                  nameClassName="group-data-[collapsible=icon]:hidden"
+                />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -89,25 +88,33 @@ export function AppSidebar({ user }: { user: ShellUser }) {
       </SidebarHeader>
 
       <SidebarContent>
-        {groups.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <SidebarMenu>
-              {group.items.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.label}>
-                    <Link href={item.href}>
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
+        {groups
+          .filter((group) => group.label !== 'Cadastros' || isAdministrator(user.role))
+          .map((group) => (
+            <SidebarGroup key={group.label}>
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.label}>
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>
+                          {item.href === '/activity' && managedActivityKind(user.role)
+                            ? user.role === 'ACTION_MANAGER'
+                              ? 'Minhas ações'
+                              : 'Meus projetos'
+                            : item.label}
+                        </span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
 
-        {user.universitySlug ? (
+        {user.universitySlug && isAdministrator(user.role) ? (
           <SidebarGroup className="mt-auto">
             <SidebarMenu>
               <SidebarMenuItem>
@@ -149,10 +156,14 @@ export function AppSidebar({ user }: { user: ShellUser }) {
                   <span className="text-muted-foreground block text-xs">{user.email}</span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/university">Configuração da universidade</Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                {isAdministrator(user.role) ? (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link href="/university">Configuração da universidade</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                ) : null}
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => void signOut({ redirectTo: '/login' })}

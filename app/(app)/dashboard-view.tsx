@@ -13,7 +13,14 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import {
   Select,
   SelectContent,
@@ -38,6 +45,8 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { PageShell } from '@/components/shared/page-header'
 import { StatCard } from '@/components/shared/stat-card'
 import { useActivitiesMap, useDashboardOverview, useUniversity } from '@/hooks/use-queries'
+import { useSessionUser } from '@/hooks/use-api'
+import { isAdministrator } from '@/lib/permissions'
 import {
   activityKindLabels,
   activityStatusLabels,
@@ -54,10 +63,12 @@ const periodOptions = [
 ]
 
 const PREVIEW_LIMIT = 5
-const MOVEMENTS_PREVIEW_LIMIT = 6
+const MOVEMENTS_PREVIEW_LIMIT = 5
 
 export function DashboardView() {
   const [days, setDays] = useState('30')
+  const { user } = useSessionUser()
+  const administrator = isAdministrator(user?.role)
   const overview = useDashboardOverview(Number(days))
   const university = useUniversity()
   const map = useActivitiesMap()
@@ -81,9 +92,11 @@ export function DashboardView() {
     <PageShell
       title="Visão geral"
       description={
-        university.data
-          ? `Indicadores de sustentabilidade de ${university.data.name}`
-          : 'Indicadores de sustentabilidade do campus'
+        !administrator
+          ? 'Indicadores das atividades vinculadas a você'
+          : university.data
+            ? `Indicadores de sustentabilidade de ${university.data.name}`
+            : 'Indicadores de sustentabilidade do campus'
       }
       actions={
         <div className="flex items-center gap-2">
@@ -132,7 +145,7 @@ export function DashboardView() {
             icon={MapPinned}
           />
           <StatCard
-            label="Equipe ativa"
+            label={administrator ? 'Equipe ativa' : 'Equipe das minhas atividades'}
             value={formatNumber(overview.data.totals.users)}
             hint={`${overview.data.totals.customCategories} categorias próprias`}
             icon={Users}
@@ -157,7 +170,11 @@ export function DashboardView() {
               <EmptyState
                 icon={PackagePlus}
                 title="Nenhuma movimentação no período"
-                description="Use o botão Movimentar ação na listagem de atividades para registrar o que foi feito."
+                description={
+                  user?.role === 'PROJECT_MANAGER'
+                    ? 'Os projetos são acompanhados pelas suas páginas externas.'
+                    : 'Use o botão Movimentar ação na listagem de atividades para registrar o que foi feito.'
+                }
               />
             )}
           </CardContent>
@@ -167,11 +184,11 @@ export function DashboardView() {
           <CardHeader>
             <CardTitle>Atividades por categoria</CardTitle>
             <CardDescription>
-              As {PREVIEW_LIMIT} categorias mais usadas. Clique em uma delas para ver os projetos
-              vinculados.
+              As {PREVIEW_LIMIT} categorias mais usadas. Clique em uma delas para ver as atividades
+              vinculadas.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex-1 space-y-3">
             {overview.isLoading ? (
               <Skeleton className="aspect-[16/9] w-full" />
             ) : topCategories.length > 0 ? (
@@ -185,7 +202,7 @@ export function DashboardView() {
                 <div className="flex flex-wrap gap-1.5">
                   {topCategories.slice(0, PREVIEW_LIMIT).map((category) => (
                     <Button key={category.id} asChild variant="outline" size="sm">
-                      <Link href={`/category/${category.id}/activity`}>
+                      <Link href={`/activity?category=${category.id}`}>
                         <CategoryIcon category={category} size={18} />
                         {category.sdgNumber ? `ODS ${category.sdgNumber}` : category.name}
                         <span className="text-muted-foreground font-mono text-xs">
@@ -195,20 +212,21 @@ export function DashboardView() {
                     </Button>
                   ))}
                 </div>
-
-                {topCategories.length > PREVIEW_LIMIT ? (
-                  <Button asChild variant="ghost" size="sm" className="w-full">
-                    <Link href="/category">
-                      Ver as {topCategories.length} categorias em uso
-                      <ArrowRight className="size-4" />
-                    </Link>
-                  </Button>
-                ) : null}
               </>
             ) : (
               <EmptyState icon={ActivityIcon} title="Sem categorias em uso" />
             )}
           </CardContent>
+          <CardFooter className="mt-auto border-t pt-4">
+            <Button asChild variant="ghost" size="sm" className="w-full">
+              <Link href={administrator ? '/category' : '/activity'}>
+                {administrator
+                  ? `Ver as ${topCategories.length} categorias em uso`
+                  : 'Ver minhas atividades'}
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </CardFooter>
         </Card>
       </div>
 
@@ -221,7 +239,7 @@ export function DashboardView() {
                 {pins.length} atividade(s) posicionada(s) no mapa da universidade
               </CardDescription>
             </div>
-            {university.data?.slug ? (
+            {administrator && university.data?.slug ? (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/public/${university.data.slug}/map`} target="_blank">
                   Ver mapa público
@@ -244,7 +262,7 @@ export function DashboardView() {
             <CardTitle>Últimas movimentações</CardTitle>
             <CardDescription>Atualizadas em tempo real</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="flex-1 space-y-3">
             {overview.isLoading ? (
               Array.from({ length: MOVEMENTS_PREVIEW_LIMIT }).map((_, index) => (
                 <Skeleton key={index} className="h-12" />
@@ -273,18 +291,19 @@ export function DashboardView() {
                     </span>
                   </div>
                 ))}
-
-                <Button asChild variant="ghost" size="sm" className="w-full">
-                  <Link href="/movement">
-                    Ver todas as movimentações
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
               </>
             ) : (
               <EmptyState icon={CalendarClock} title="Nenhuma movimentação ainda" />
             )}
           </CardContent>
+          <CardFooter className="mt-auto border-t pt-4">
+            <Button asChild variant="ghost" size="sm" className="w-full">
+              <Link href="/movement">
+                Ver todas as movimentações
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </CardFooter>
         </Card>
       </div>
 
@@ -360,7 +379,11 @@ export function DashboardView() {
             <EmptyState
               icon={Sprout}
               title="Nenhuma atividade cadastrada"
-              description="Cadastre o primeiro projeto ou ação para começar a acompanhar os indicadores."
+              description={
+                administrator
+                  ? 'Cadastre o primeiro projeto ou ação para começar a acompanhar os indicadores.'
+                  : 'Crie uma atividade ou solicite ao administrador seu vínculo como responsável.'
+              }
               action={
                 <Button asChild size="sm">
                   <Link href="/activity/new">Cadastrar atividade</Link>

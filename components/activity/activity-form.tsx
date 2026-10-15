@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -18,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { CategoryCombobox } from '@/components/activity/category-combobox'
 import { ProjectKit } from '@/components/activity/project-kit'
@@ -31,9 +30,12 @@ import {
   useCreateActivity,
   useUniversity,
   useUpdateActivity,
+  useUpdateActivityLocation,
   useUsers,
 } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
+import { useSessionUser } from '@/hooks/use-api'
+import { isAdministrator, managedActivityKind } from '@/lib/permissions'
 import type { Activity } from '@/lib/types'
 
 function isHttpUrl(value: string): boolean {
@@ -101,12 +103,16 @@ export function ActivityForm({
 }) {
   const router = useRouter()
   const isEditing = Boolean(activity)
+  const { user } = useSessionUser()
+  const administrator = isAdministrator(user?.role)
+  const allowedKind = managedActivityKind(user?.role)
 
   const university = useUniversity()
   const categories = useCategories('all')
-  const users = useUsers({ perPage: 100 })
+  const users = useUsers({ perPage: 100 }, administrator)
   const createActivity = useCreateActivity()
   const updateActivity = useUpdateActivity()
+  const updateLocation = useUpdateActivityLocation()
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>(
     activity?.categories.map((category) => category.id) ?? [],
@@ -136,7 +142,7 @@ export function ActivityForm({
       title: activity?.title ?? '',
       summary: activity?.summary ?? '',
       description: activity?.description ?? '',
-      kind: activity?.kind ?? 'PROJECT',
+      kind: activity?.kind ?? allowedKind ?? 'PROJECT',
       status: activity?.status ?? 'ACTIVE',
       externalUrl: activity?.externalUrl ?? '',
       startDate: toDateInput(activity?.startDate),
@@ -144,6 +150,10 @@ export function ActivityForm({
       isPublic: activity?.isPublic ?? true,
     },
   })
+
+  useEffect(() => {
+    if (allowedKind) setValue('kind', allowedKind)
+  }, [allowedKind, setValue])
 
   const sdgCategoriesCount = useMemo(
     () => (categories.data?.data ?? []).filter((category) => category.isSystem).length,
@@ -174,7 +184,7 @@ export function ActivityForm({
       mapY: location?.mapY ?? null,
       locationLabel: location?.locationLabel ?? null,
       categoryIds: selectedCategories,
-      responsibleIds: selectedResponsibles,
+      ...(administrator ? { responsibleIds: selectedResponsibles } : {}),
     }
 
     const result = await submitWithToast(
@@ -193,12 +203,29 @@ export function ActivityForm({
     router.push('/activity')
   })
 
-  const isSaving = createActivity.isPending || updateActivity.isPending
+  const removeLocation = async () => {
+    if (activity) {
+      const result = await submitWithToast(
+        () =>
+          updateLocation.mutateAsync({
+            id: activity.id,
+            body: { mapX: null, mapY: null, locationLabel: null },
+          }),
+        { loading: 'Removendo marcação do mapa...', success: 'Marcação removida e salva.' },
+      )
+      if (!result.ok) return false
+    }
+    setLocation(null)
+    return true
+  }
+
+  const isSaving = createActivity.isPending || updateActivity.isPending || updateLocation.isPending
 
   return (
     <PageShell
       title={title}
       description={description}
+      backHref="/activity"
       actions={
         <Button type="submit" form={FORM_ID} disabled={isSaving}>
           {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
@@ -226,40 +253,59 @@ export function ActivityForm({
               ) : null}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="kind">Tipo</Label>
-              <Select
-                value={watch('kind')}
-                onValueChange={(value) =>
-                  setValue('kind', value as FormValues['kind'], { shouldValidate: isSubmitted })
-                }
-              >
-                <SelectTrigger id="kind">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="PROJECT">Projeto</SelectItem>
-                  <SelectItem value="ACTION">Ação</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <div className="grid gap-5 sm:grid-cols-3 md:col-span-2">
+              <div className="space-y-2">
+                <Label htmlFor="kind">Tipo</Label>
+                <Select
+                  value={watch('kind')}
+                  disabled={Boolean(allowedKind)}
+                  onValueChange={(value) =>
+                    setValue('kind', value as FormValues['kind'], { shouldValidate: isSubmitted })
+                  }
+                >
+                  <SelectTrigger id="kind" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PROJECT">Projeto</SelectItem>
+                    <SelectItem value="ACTION">Ação</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="status">Status</Label>
-              <Select
-                value={watch('status')}
-                onValueChange={(value) => setValue('status', value as FormValues['status'])}
-              >
-                <SelectTrigger id="status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="DRAFT">Rascunho</SelectItem>
-                  <SelectItem value="ACTIVE">Em andamento</SelectItem>
-                  <SelectItem value="PAUSED">Pausado</SelectItem>
-                  <SelectItem value="COMPLETED">Concluído</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="space-y-2">
+                <Label htmlFor="status">Status</Label>
+                <Select
+                  value={watch('status')}
+                  onValueChange={(value) => setValue('status', value as FormValues['status'])}
+                >
+                  <SelectTrigger id="status" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="DRAFT">Rascunho</SelectItem>
+                    <SelectItem value="ACTIVE">Em andamento</SelectItem>
+                    <SelectItem value="PAUSED">Pausado</SelectItem>
+                    <SelectItem value="COMPLETED">Concluído</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="isPublic">Exibir no mapa público</Label>
+                <Select
+                  value={watch('isPublic') ? 'true' : 'false'}
+                  onValueChange={(value) => setValue('isPublic', value === 'true')}
+                >
+                  <SelectTrigger id="isPublic" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="true">Sim</SelectItem>
+                    <SelectItem value="false">Não</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             {watch('kind') === 'PROJECT' ? (
@@ -325,40 +371,28 @@ export function ActivityForm({
                 placeholder="Sem data de encerramento"
               />
             </div>
+          </CardContent>
+        </Card>
 
-            <div className="flex items-center justify-between rounded-lg border px-3 py-2 md:col-span-2">
-              <div>
-                <Label htmlFor="isPublic">Exibir no mapa público</Label>
-                <p className="text-muted-foreground text-xs">
-                  Somente atividades públicas aparecem para visitantes.
-                </p>
-              </div>
-              <Switch
-                id="isPublic"
-                checked={watch('isPublic')}
-                onCheckedChange={(checked) => setValue('isPublic', checked)}
+        {administrator ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Responsáveis</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Label htmlFor="responsibles">Equipe responsável pela atividade</Label>
+              <UserCombobox
+                users={users.data?.data ?? []}
+                selected={selectedResponsibles}
+                onChange={setSelectedResponsibles}
+                isLoading={users.isLoading}
               />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Responsáveis</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Label htmlFor="responsibles">Equipe responsável pela atividade</Label>
-            <UserCombobox
-              users={users.data?.data ?? []}
-              selected={selectedResponsibles}
-              onChange={setSelectedResponsibles}
-              isLoading={users.isLoading}
-            />
-            <p className="text-muted-foreground text-xs">
-              Selecione quantas pessoas quiser; as escolhidas aparecem abaixo do campo.
-            </p>
-          </CardContent>
-        </Card>
+              <p className="text-muted-foreground text-xs">
+                Selecione quantas pessoas quiser; as escolhidas aparecem abaixo do campo.
+              </p>
+            </CardContent>
+          </Card>
+        ) : null}
 
         <Card>
           <CardHeader>
@@ -375,7 +409,9 @@ export function ActivityForm({
             <p className="text-muted-foreground text-xs">
               {customCategoriesCount > 0
                 ? `${sdgCategoriesCount} ODS + ${customCategoriesCount} categoria(s) da universidade disponíveis.`
-                : `${sdgCategoriesCount} ODS disponíveis. Cadastre categorias próprias na tela Categorias para vê-las aqui.`}
+                : administrator
+                  ? `${sdgCategoriesCount} ODS disponíveis. Cadastre categorias próprias na tela Categorias para vê-las aqui.`
+                  : `${sdgCategoriesCount} ODS disponíveis.`}
             </p>
           </CardContent>
         </Card>
@@ -389,6 +425,8 @@ export function ActivityForm({
               imageUrl={university.data?.mapImageUrl}
               value={location}
               onChange={setLocation}
+              onRemove={removeLocation}
+              disabled={isSaving}
             />
           </CardContent>
         </Card>

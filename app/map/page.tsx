@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Leaf, MapPinned } from 'lucide-react'
+import { MapPinned } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { EmptyState } from '@/components/shared/empty-state'
+import { UnoescBrand } from '@/components/shared/unoesc-brand'
 import { SERVER_API_URL } from '@/lib/api-client'
 
 export const metadata: Metadata = {
@@ -47,14 +48,9 @@ export default async function MapIndexPage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-6">
-      <div className="flex items-center gap-2">
-        <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg">
-          <Leaf className="size-5" />
-        </span>
-        <div>
-          <p className="text-sm font-semibold">Smart Campus</p>
-          <p className="text-muted-foreground text-xs">Mapas públicos de projetos e ações</p>
-        </div>
+      <div className="space-y-1">
+        <UnoescBrand />
+        <p className="text-muted-foreground text-xs">Mapas públicos de projetos e ações</p>
       </div>
 
       {universities.length === 0 ? (

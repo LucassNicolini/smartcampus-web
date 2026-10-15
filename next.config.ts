@@ -11,6 +11,7 @@ if (process.env.NEXT_PUBLIC_R2_PUBLIC_URL) {
 }
 
 const nextConfig: NextConfig = {
+  output: 'standalone',
   reactStrictMode: true,
   images: {
     remotePatterns,

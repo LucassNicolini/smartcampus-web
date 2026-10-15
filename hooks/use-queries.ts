@@ -33,10 +33,10 @@ export type ActivityListParams = {
 }
 
 export function useUniversity() {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.university,
+    queryKey: [...queryKeys.university, cacheScope],
     queryFn: () => request<University>('/universities/current'),
     enabled: isReady,
   })
@@ -59,20 +59,20 @@ export function useUpdateUniversity() {
 }
 
 export function useDashboardOverview(days = 30) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.dashboardOverview(days),
+    queryKey: [...queryKeys.dashboardOverview(days), cacheScope],
     queryFn: () => request<DashboardOverview>('/dashboard/overview', { query: { days } }),
     enabled: isReady,
   })
 }
 
 export function useActivities(params: ActivityListParams = {}) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.activities(params),
+    queryKey: [...queryKeys.activities(params), cacheScope],
     queryFn: () =>
       request<Paginated<Activity>>('/activities', {
         query: {
@@ -92,10 +92,10 @@ export function useActivities(params: ActivityListParams = {}) {
 }
 
 export function useActivitiesMap(params: { search?: string; categories?: string[] } = {}) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.activitiesMap(params),
+    queryKey: [...queryKeys.activitiesMap(params), cacheScope],
     queryFn: () =>
       request<Collection<MapActivity>>('/activities/map', {
         query: { search: params.search, categories: params.categories },
@@ -105,10 +105,10 @@ export function useActivitiesMap(params: { search?: string; categories?: string[
 }
 
 export function useActivity(slug: string) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.activity(slug),
+    queryKey: [...queryKeys.activity(slug), cacheScope],
     queryFn: () => request<Activity>(`/activities/slug/${slug}`),
     enabled: isReady && Boolean(slug),
   })
@@ -159,7 +159,7 @@ export function useUpdateActivity() {
 }
 
 export function useUpdateActivityLocation() {
-  const { request } = useApi()
+  const { request, cacheScope } = useApi()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -168,10 +168,13 @@ export function useUpdateActivityLocation() {
       body,
     }: {
       id: string
-      body: { mapX: number; mapY: number; locationLabel?: string | null }
+      body: { mapX: number | null; mapY: number | null; locationLabel?: string | null }
     }) => request<Activity>(`/activities/${id}/location`, { method: 'PUT', body }),
-    onSuccess: () => {
+    onSuccess: (activity) => {
+      queryClient.setQueryData([...queryKeys.activity(activity.slug), cacheScope], activity)
       void queryClient.invalidateQueries({ queryKey: ['activities'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      void queryClient.invalidateQueries({ queryKey: ['public'] })
     },
   })
 }
@@ -180,10 +183,10 @@ export function useActivityMovements(
   activityId: string | undefined,
   params: { page?: number; perPage?: number } = {},
 ) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.activityMovements(activityId ?? 'none', params),
+    queryKey: [...queryKeys.activityMovements(activityId ?? 'none', params), cacheScope],
     queryFn: () =>
       request<
         Paginated<ActivityMovement> & { totalQuantity: number; series: MovementSeriesPoint[] }
@@ -203,10 +206,10 @@ export type MovementListParams = {
 }
 
 export function useMovements(params: MovementListParams = {}) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.movements(params),
+    queryKey: [...queryKeys.movements(params), cacheScope],
     queryFn: () =>
       request<Paginated<ActivityMovement> & { totalQuantity: number }>('/movements', {
         query: params,
@@ -239,20 +242,20 @@ export function useCreateMovement() {
 }
 
 export function useCategory(id: string) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.category(id),
+    queryKey: [...queryKeys.category(id), cacheScope],
     queryFn: () => request<Category>(`/categories/${id}`),
     enabled: isReady && Boolean(id),
   })
 }
 
 export function useCategories(scope: 'all' | 'system' | 'custom' = 'all') {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.categories({ scope }),
+    queryKey: [...queryKeys.categories({ scope }), cacheScope],
     queryFn: () => request<Collection<Category>>('/categories', { query: { scope } }),
     enabled: isReady,
   })
@@ -292,10 +295,10 @@ export function useUpdateCategory() {
 }
 
 export function useUser(id: string) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.user(id),
+    queryKey: [...queryKeys.user(id), cacheScope],
     queryFn: () => request<AppUser>(`/users/${id}`),
     enabled: isReady && Boolean(id),
   })
@@ -309,13 +312,14 @@ export function useUsers(
     role?: string
     isActive?: boolean
   } = {},
+  enabled = true,
 ) {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.users(params),
+    queryKey: [...queryKeys.users(params), cacheScope],
     queryFn: () => request<Paginated<AppUser>>('/users', { query: params }),
-    enabled: isReady,
+    enabled: isReady && enabled,
   })
 }
 
@@ -354,10 +358,10 @@ export function useUpdateUser() {
 }
 
 export function useUploadsConfig() {
-  const { request, isReady } = useApi()
+  const { request, isReady, cacheScope } = useApi()
 
   return useQuery({
-    queryKey: queryKeys.uploadsConfig,
+    queryKey: [...queryKeys.uploadsConfig, cacheScope],
     queryFn: () =>
       request<{
         enabled: boolean

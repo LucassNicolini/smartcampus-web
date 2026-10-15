@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { PackageOpen, Search } from 'lucide-react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -29,8 +29,12 @@ import { FilterBar, FilterField } from '@/components/shared/filter-bar'
 import { PageShell } from '@/components/shared/page-header'
 import { useActivities, useMovements, useUsers } from '@/hooks/use-queries'
 import { formatDay, formatNumber } from '@/lib/format'
+import { useSessionUser } from '@/hooks/use-api'
+import { isAdministrator, managedActivityKind } from '@/lib/permissions'
 
 export function MovementListView() {
+  const { user } = useSessionUser()
+  const administrator = isAdministrator(user?.role)
   const searchParams = useSearchParams()
   const [search, setSearch] = useState('')
   const [activityId, setActivityId] = useState(searchParams.get('activity') ?? 'all')
@@ -39,8 +43,12 @@ export function MovementListView() {
   const [to, setTo] = useState('')
   const [page, setPage] = useState(1)
 
-  const actions = useActivities({ kind: 'ACTION', perPage: 100, sort: 'title' })
-  const users = useUsers({ perPage: 100 })
+  const actions = useActivities({
+    kind: managedActivityKind(user?.role) ?? 'ACTION',
+    perPage: 100,
+    sort: 'title',
+  })
+  const users = useUsers({ perPage: 100 }, administrator)
 
   const movements = useMovements({
     page,
@@ -58,7 +66,11 @@ export function MovementListView() {
   return (
     <PageShell
       title="Movimentações"
-      description="Tudo o que foi lançado nas ações da universidade, da data mais recente para a mais antiga."
+      description={
+        administrator
+          ? 'Tudo o que foi lançado nas ações da universidade, da data mais recente para a mais antiga.'
+          : 'Movimentações das atividades vinculadas a você, da data mais recente para a mais antiga.'
+      }
     >
       <FilterBar>
         <FilterField label="Nome" htmlFor="movement-search">
@@ -77,7 +89,10 @@ export function MovementListView() {
           </div>
         </FilterField>
 
-        <FilterField label="Ação" htmlFor="movement-activity">
+        <FilterField
+          label={user?.role === 'PROJECT_MANAGER' ? 'Projeto' : 'Ação'}
+          htmlFor="movement-activity"
+        >
           <Select
             value={activityId}
             onValueChange={(value) => {
@@ -89,7 +104,7 @@ export function MovementListView() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas as ações</SelectItem>
+              <SelectItem value="all">Todas</SelectItem>
               {(actions.data?.data ?? []).map((activity) => (
                 <SelectItem key={activity.id} value={activity.id}>
                   {activity.title}
@@ -99,27 +114,29 @@ export function MovementListView() {
           </Select>
         </FilterField>
 
-        <FilterField label="Lançado por" htmlFor="movement-user">
-          <Select
-            value={createdById}
-            onValueChange={(value) => {
-              setCreatedById(value)
-              setPage(1)
-            }}
-          >
-            <SelectTrigger id="movement-user" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os usuários</SelectItem>
-              {(users.data?.data ?? []).map((user) => (
-                <SelectItem key={user.id} value={user.id}>
-                  {user.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </FilterField>
+        {administrator ? (
+          <FilterField label="Lançado por" htmlFor="movement-user">
+            <Select
+              value={createdById}
+              onValueChange={(value) => {
+                setCreatedById(value)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger id="movement-user" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                {(users.data?.data ?? []).map((user) => (
+                  <SelectItem key={user.id} value={user.id}>
+                    {user.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FilterField>
+        ) : null}
 
         <FilterField label="Data da movimentação" htmlFor="movement-period">
           <DateRangePicker
@@ -138,10 +155,6 @@ export function MovementListView() {
       <Card>
         <CardHeader>
           <CardTitle>Histórico</CardTitle>
-          <CardDescription>
-            {formatNumber(meta?.total ?? 0)} movimentação(ões) · total realizado de{' '}
-            {formatNumber(movements.data?.totalQuantity ?? 0)} com os filtros atuais
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {movements.isLoading ? (
@@ -151,7 +164,7 @@ export function MovementListView() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-28">Data</TableHead>
-                  <TableHead>Ação</TableHead>
+                  <TableHead>Atividade</TableHead>
                   <TableHead>Nome</TableHead>
                   <TableHead>Descrição</TableHead>
                   <TableHead className="text-right">Quantidade</TableHead>
@@ -196,7 +209,11 @@ export function MovementListView() {
             <EmptyState
               icon={PackageOpen}
               title="Nenhuma movimentação encontrada"
-              description="Ajuste os filtros ou use o botão Movimentar ação na listagem de atividades."
+              description={
+                user?.role === 'PROJECT_MANAGER'
+                  ? 'As movimentações das atividades vinculadas a você aparecem nesta tela.'
+                  : 'Ajuste os filtros ou use o botão Movimentar ação na listagem de atividades.'
+              }
             />
           )}
 

@@ -37,7 +37,6 @@ export function UniversityView() {
     city: '',
     state: '',
     contactEmail: '',
-    logoUrl: '',
     mapImageUrl: '',
     mapDescription: '',
   })
@@ -51,7 +50,6 @@ export function UniversityView() {
       city: university.data.city ?? '',
       state: university.data.state ?? '',
       contactEmail: university.data.contactEmail ?? '',
-      logoUrl: university.data.logoUrl ?? '',
       mapImageUrl: university.data.mapImageUrl ?? '',
       mapDescription: university.data.mapDescription ?? '',
     })
@@ -73,7 +71,6 @@ export function UniversityView() {
           city: form.city || null,
           state: form.state || null,
           contactEmail: form.contactEmail || null,
-          logoUrl: form.logoUrl || null,
           mapImageUrl: form.mapImageUrl || null,
           mapDescription: form.mapDescription || null,
         }),
@@ -83,7 +80,7 @@ export function UniversityView() {
 
   if (university.isLoading) {
     return (
-      <PageShell title="Configuração da universidade">
+      <PageShell title="Configuração da universidade" backHref="/">
         <Skeleton className="h-64 w-full" />
       </PageShell>
     )
@@ -103,7 +100,8 @@ export function UniversityView() {
   return (
     <PageShell
       title="Configuração da universidade"
-      description="Dados institucionais, logo e o mapa do campus usado para marcar as atividades."
+      description="Dados institucionais e o mapa do campus usado para marcar as atividades."
+      backHref="/"
       actions={
         <>
           {university.data?.slug ? (
@@ -213,21 +211,9 @@ export function UniversityView() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Imagens</CardTitle>
+            <CardTitle>Imagem do mapa</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-6 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Logo</Label>
-              <ImageUploadField
-                value={form.logoUrl}
-                onChange={(url) => setForm({ ...form, logoUrl: url })}
-                target="university-logo"
-                label="Selecionar logo"
-                hint="Aparece no topo do sistema. Prefira PNG ou SVG com fundo transparente."
-                previewClassName="h-20 w-40"
-              />
-            </div>
-
+          <CardContent>
             <div className="space-y-2">
               <Label>Imagem do mapa</Label>
               <ImageUploadField

@@ -18,7 +18,6 @@ export type University = {
   state: string | null
   timezone: string
   contactEmail: string | null
-  logoUrl: string | null
   mapImageUrl: string | null
   mapDescription: string | null
   isActive: boolean
@@ -35,7 +34,6 @@ export type PublicUniversity = Pick<
   | 'acronym'
   | 'city'
   | 'state'
-  | 'logoUrl'
   | 'mapImageUrl'
   | 'mapDescription'
 >

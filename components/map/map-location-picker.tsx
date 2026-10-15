@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { MapPinned, Trash2 } from 'lucide-react'
+import { Loader2, MapPinned, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,16 +22,20 @@ export function MapLocationPicker({
   imageUrl,
   value,
   onChange,
+  onRemove,
   triggerLabel = 'Marcar no mapa do campus',
   disabled,
 }: {
   imageUrl?: string | null
   value: PickedLocation | null
-  onChange: (value: PickedLocation | null) => void
+  onChange: (value: PickedLocation | null) => void | boolean | Promise<void | boolean>
+  onRemove?: () => void | boolean | Promise<void | boolean>
   triggerLabel?: string
   disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState<'save' | 'remove' | null>(null)
+  const busy = Boolean(disabled || pending)
   const [draft, setDraft] = useState<MapPoint | null>(
     value ? { x: value.mapX, y: value.mapY } : null,
   )
@@ -43,17 +47,45 @@ export function MapLocationPicker({
     setLabel(value?.locationLabel ?? '')
   }, [open, value])
 
-  const confirm = () => {
-    if (!draft) return
-    onChange({ mapX: draft.x, mapY: draft.y, locationLabel: label.trim() ? label.trim() : null })
-    setOpen(false)
+  const confirm = async () => {
+    if (!draft || busy) return
+    setPending('save')
+    try {
+      const result = await onChange({
+        mapX: draft.x,
+        mapY: draft.y,
+        locationLabel: label.trim() ? label.trim() : null,
+      })
+      if (result !== false) setOpen(false)
+    } finally {
+      setPending(null)
+    }
+  }
+
+  const remove = async () => {
+    if (busy) return
+    setPending('remove')
+    try {
+      const result = await (onRemove ? onRemove() : onChange(null))
+      if (result === false) return
+      setDraft(null)
+      setLabel('')
+      setOpen(false)
+    } finally {
+      setPending(null)
+    }
   }
 
   return (
     <div className="space-y-2">
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!busy) setOpen(nextOpen)
+        }}
+      >
         <DialogTrigger asChild>
-          <Button type="button" variant="outline" disabled={disabled}>
+          <Button type="button" variant="outline" disabled={busy}>
             <MapPinned className="size-4" />
             {triggerLabel}
           </Button>
@@ -71,7 +103,7 @@ export function MapLocationPicker({
           <CampusMap
             imageUrl={imageUrl}
             draft={draft}
-            onPick={setDraft}
+            onPick={busy ? undefined : setDraft}
             emptyLabel="Clique para marcar o local"
             zoomable
           />
@@ -83,6 +115,7 @@ export function MapLocationPicker({
                 id="location-label"
                 maxLength={50}
                 value={label}
+                disabled={busy}
                 onChange={(event) => setLabel(event.target.value)}
                 placeholder="Bloco A - telhado norte"
               />
@@ -99,31 +132,53 @@ export function MapLocationPicker({
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setDraft(null)} disabled={!draft}>
-              <Trash2 className="size-4" />
-              Limpar
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="border-destructive/25 bg-destructive/5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => void remove()}
+              disabled={busy || (!draft && !value)}
+            >
+              {pending === 'remove' ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Trash2 className="size-4" />
+              )}
+              {pending === 'remove' ? 'Removendo...' : 'Remover marcação'}
             </Button>
-            <Button type="button" onClick={confirm} disabled={!draft}>
-              Confirmar local
+            <Button type="button" onClick={() => void confirm()} disabled={!draft || busy}>
+              {pending === 'save' ? <Loader2 className="size-4 animate-spin" /> : null}
+              {pending === 'save' ? 'Salvando...' : 'Confirmar local'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {value ? (
-        <p className="text-muted-foreground text-sm">
-          Local marcado{value.locationLabel ? `: ${value.locationLabel}` : ''}{' '}
-          <span className="font-mono text-xs">
-            (x {value.mapX.toFixed(1)}% · y {value.mapY.toFixed(1)}%)
-          </span>
-          <button
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-muted-foreground text-sm">
+            Local marcado{value.locationLabel ? `: ${value.locationLabel}` : ''}{' '}
+            <span className="font-mono text-xs">
+              (x {value.mapX.toFixed(1)}% · y {value.mapY.toFixed(1)}%)
+            </span>
+          </p>
+          <Button
             type="button"
-            className="text-destructive ml-2 underline underline-offset-4"
-            onClick={() => onChange(null)}
+            variant="outline"
+            size="sm"
+            className="border-destructive/25 bg-destructive/5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={() => void remove()}
+            disabled={busy}
           >
-            remover
-          </button>
-        </p>
+            {pending === 'remove' ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Trash2 className="size-4" />
+            )}
+            {pending === 'remove' ? 'Removendo...' : 'Remover marcação'}
+          </Button>
+        </div>
       ) : (
         <p className="text-muted-foreground text-sm">
           Nenhum local marcado. A atividade não aparecerá no mapa público.

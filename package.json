@@ -13,6 +13,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{ts,tsx,css,md}\"",
     "typecheck": "tsc --noEmit",
+    "test:charts": "node --test tests/monthly-movements.test.mjs",
     "generate:icons": "node scripts/generate-sdg-icons.mjs"
   },
   "dependencies": {

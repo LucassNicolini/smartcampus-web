@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, Database, Leaf } from 'lucide-react'
+import { ArrowLeft, Database } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,6 +11,7 @@ import { MovementCharts } from '@/components/charts/movement-charts'
 import { CampusMap } from '@/components/map/campus-map'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
+import { UnoescBrand } from '@/components/shared/unoesc-brand'
 import { useRealtime } from '@/hooks/use-realtime'
 import { usePublicActivity, usePublicActivityMovements } from '@/hooks/use-queries'
 import {
@@ -68,12 +69,11 @@ export function PublicActivityView({
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
-          <span className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-            <Leaf className="size-5" />
-          </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{university?.name ?? 'Smart Campus'}</p>
-            <p className="text-muted-foreground truncate text-xs">Painel público da atividade</p>
+            <UnoescBrand />
+            <p className="text-muted-foreground mt-1 truncate text-xs">
+              Painel público da atividade
+            </p>
           </div>
         </div>
       </header>
@@ -164,8 +164,12 @@ export function PublicActivityView({
               </CardContent>
             </Card>
 
-            {movements.data && movements.data.series.length > 0 ? (
-              <MovementCharts series={movements.data.series} />
+            {isAction && movements.data ? (
+              <MovementCharts
+                series={movements.data.series}
+                startDate={activity.startDate}
+                createdAt={activity.createdAt}
+              />
             ) : null}
 
             <div className="grid gap-4 xl:grid-cols-3">

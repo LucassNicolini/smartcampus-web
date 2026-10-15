@@ -10,7 +10,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { Switch } from '@/components/ui/switch'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { useCreateCategory, useUpdateCategory } from '@/hooks/use-queries'
 import { CategoryIcon } from '@/components/shared/category-icon'
@@ -87,6 +93,7 @@ export function CategoryForm({
     <PageShell
       title={title}
       description={pageDescription}
+      backHref="/category"
       actions={
         <Button type="submit" form="category-form" disabled={isSaving}>
           {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
@@ -105,7 +112,7 @@ export function CategoryForm({
             <CardTitle>Dados da categoria</CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
               <div className="space-y-2">
                 <Label htmlFor="category-name">Nome</Label>
                 <Input
@@ -117,14 +124,19 @@ export function CategoryForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="category-color">Cor</Label>
-                <Input
-                  id="category-color"
-                  type="color"
-                  className="h-9 w-20 p-1"
-                  value={colorHex}
-                  onChange={(event) => setColorHex(event.target.value)}
-                />
+                <Label htmlFor="category-active">Situação</Label>
+                <Select
+                  value={isActive ? 'true' : 'false'}
+                  onValueChange={(value) => setIsActive(value === 'true')}
+                >
+                  <SelectTrigger id="category-active" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="true">Ativo</SelectItem>
+                    <SelectItem value="false">Inativo</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 
@@ -139,22 +151,12 @@ export function CategoryForm({
                 placeholder="Iniciativas de transporte ativo e eletrificação da frota do campus"
               />
             </div>
-
-            <div className="flex items-center justify-between rounded-lg border px-3 py-2">
-              <div>
-                <Label htmlFor="category-active">Categoria ativa</Label>
-                <p className="text-muted-foreground text-xs">
-                  Categorias inativas não aparecem para vincular a novas atividades.
-                </p>
-              </div>
-              <Switch id="category-active" checked={isActive} onCheckedChange={setIsActive} />
-            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Imagem</CardTitle>
+            <CardTitle>Imagem e cor</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="bg-muted/40 flex flex-wrap items-center gap-4 rounded-xl border p-4">
@@ -199,6 +201,20 @@ export function CategoryForm({
                     <CategoryIcon category={preview} size={18} />
                   </div>
                 ) : null}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="category-color">Cor da categoria</Label>
+              <div className="flex items-center gap-3">
+                <Input
+                  id="category-color"
+                  type="color"
+                  className="h-9 w-20 p-1"
+                  value={colorHex}
+                  onChange={(event) => setColorHex(event.target.value)}
+                />
+                <span className="text-muted-foreground font-mono text-sm">{colorHex}</span>
               </div>
             </div>
 

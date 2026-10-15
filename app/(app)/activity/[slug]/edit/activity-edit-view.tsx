@@ -13,7 +13,7 @@ export function ActivityEditView({ slug }: { slug: string }) {
 
   if (activity.isLoading) {
     return (
-      <PageShell title="Editar atividade">
+      <PageShell title="Editar atividade" backHref="/activity">
         <Skeleton className="h-64 w-full" />
       </PageShell>
     )
@@ -21,7 +21,7 @@ export function ActivityEditView({ slug }: { slug: string }) {
 
   if (!activity.data) {
     return (
-      <PageShell title="Editar atividade">
+      <PageShell title="Editar atividade" backHref="/activity">
         <EmptyState
           title="Atividade não encontrada"
           description="Ela pode pertencer a outra universidade."

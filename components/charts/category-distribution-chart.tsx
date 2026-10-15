@@ -66,7 +66,7 @@ export function CategoryDistributionChart({
           onClick={(entry: { id?: string; payload?: { id?: string } }) => {
             const id = entry?.id ?? entry?.payload?.id
             if (!linkToActivities || !id) return
-            router.push(`/category/${id}/activity`)
+            router.push(`/activity?category=${id}`)
           }}
         >
           {data.map((entry) => (

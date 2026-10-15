@@ -17,12 +17,14 @@ export function useSessionUser() {
 }
 
 export function useApi() {
-  const token = useAccessToken()
+  const { data } = useSession()
+  const token = data?.accessToken ?? null
+  const cacheScope = `${data?.user.id ?? 'anonymous'}:${data?.user.role ?? ''}:${data?.user.universityId ?? ''}`
 
   const request = useCallback(
     <T>(path: string, options: RequestOptions = {}) => apiRequest<T>(path, { ...options, token }),
     [token],
   )
 
-  return { token, request, isReady: Boolean(token) }
+  return { token, request, cacheScope, isReady: Boolean(token) }
 }

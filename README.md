@@ -27,6 +27,46 @@ npm run dev
 
 A API precisa estar rodando (`http://localhost:3334`, porta definida no `.env` dela). O front sobe em `http://localhost:3000`.
 
+### Rodar o web com Docker
+
+Requer Docker Engine/Docker Desktop com containers Linux e Docker Compose v2.
+Primeiro suba a API e o banco pelo Compose do repositório `smartcampus-api`, que cria
+a rede compartilhada `smartcampus-network`. Depois, dentro deste repositório:
+
+```bash
+cp .env.docker.example .env.docker
+# Edite .env.docker e defina AUTH_SECRET.
+docker compose --env-file .env.docker up -d --build --wait
+```
+
+No PowerShell, use `Copy-Item .env.docker.example .env.docker` para copiar o arquivo.
+Para gerar um segredo, execute `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+
+Abra `http://localhost:3000`. O Dockerfile gera o build de produção do Next.js em
+modo `standalone`, incluindo os arquivos estáticos e `public`, e executa o servidor
+como usuário sem privilégios. Não é necessário instalar Node.js no host.
+
+`API_URL=http://api:3333/api/v1` é usada pelo servidor para autenticação e consultas
+à API pela rede Docker. `NEXT_PUBLIC_API_URL` e `NEXT_PUBLIC_WS_URL` são usadas pelo
+navegador; elas devem apontar para endereços acessíveis pelo usuário, como
+`http://localhost:3333/api/v1` e `ws://localhost:3333/ws` no ambiente local.
+Os dois repositórios devem usar o mesmo `DOCKER_NETWORK`.
+
+Se usar outro domínio ou porta, ajuste `AUTH_URL`, as URLs públicas e o
+`CORS_ORIGINS`/`PUBLIC_URL` da API. `WEB_PORT` controla a porta publicada do web.
+As variáveis `NEXT_PUBLIC_*` são incorporadas durante o build: após alterá-las,
+rode novamente `docker compose --env-file .env.docker up -d --build --wait`.
+Para liberar o domínio do bucket no `next/image`, defina `NEXT_PUBLIC_R2_PUBLIC_URL`
+antes do build. O build também precisa de acesso à internet para instalar as
+dependências e baixar as fontes do Google usadas pelo projeto.
+
+```bash
+docker compose --env-file .env.docker logs -f web
+docker compose --env-file .env.docker down
+```
+
+Pare o web antes de parar o Compose da API para liberar a rede compartilhada.
+
 Variáveis:
 
 | Variável                    | Uso                                                          |
@@ -57,7 +97,7 @@ Variáveis:
 | `/user`                   | Equipe com acesso e seus perfis                                                |
 | `/user/new`               | Cadastro de usuário                                                            |
 | `/user/[id]`              | Edição do usuário                                                              |
-| `/university`             | Dados institucionais, logo e imagem do mapa do campus                          |
+| `/university`             | Dados institucionais e imagem do mapa do campus                                |
 
 ### Públicas
 
@@ -90,10 +130,15 @@ Usuários criados pelo seed da API (mesma senha `smart@123456`):
 | `projetos@smartcampus.dev` | Gerenciamento de projetos |
 | `acoes@smartcampus.dev`    | Gerenciamento de ações    |
 
-São os três perfis do sistema. O administrador faz tudo; **Gerenciamento de ações** só cria e altera
-atividades do tipo _ação_ e lança as movimentações delas, e **Gerenciamento de projetos** só
-gerencia as do tipo _projeto_ — a API recusa com `403` fora do escopo. Os três leem tudo. O usuário não tem
-campo de cargo.
+O administrador acessa todos os cadastros e atividades da universidade. **Gerenciamento de ações**
+cria ações, consulta e edita apenas aquelas em que é responsável e lança suas movimentações.
+**Gerenciamento de projetos** cria projetos, consulta e edita apenas os projetos em que é responsável.
+Novas atividades já vinculam o gestor que as criou. Somente administradores alteram responsáveis.
+Para gestores, o dashboard, o mapa e o histórico mostram somente dados dessas atividades;
+o grupo Cadastros fica oculto e suas páginas são protegidas também no servidor.
+As quatro listagens usam páginas de 10 registros, reiniciando na primeira página ao filtrar.
+O dashboard mostra até cinco últimas movimentações e mantém os botões de navegação nos rodapés
+dos cards de categorias e movimentações. O usuário não tem campo de cargo.
 
 ## Tela de login
 
@@ -126,7 +171,7 @@ A navegação usa o bloco `sidebar-07` do shadcn (`npx shadcn@latest add sidebar
 
 O **título e a descrição de cada tela vivem no cabeçalho** (`PageShell` / `PageHeader` em
 `components/shared/page-header.tsx`), junto das ações da tela — não dentro dos cards. Por exemplo, a
-tela da universidade mostra "Configuração da universidade" e "Dados institucionais, logo e o mapa do
+tela da universidade mostra "Configuração da universidade" e "Dados institucionais e o mapa do
 campus usado para marcar as atividades" no cabeçalho, e o formulário abaixo só tem os campos.
 
 ## Tema
@@ -158,7 +203,7 @@ Nenhum cadastro acontece em modal: cada um tem a sua própria tela (`/category/n
 - depois de gravar, o usuário **volta para a listagem** correspondente — a tela não fica aberta
   esperando um novo cadastro.
 
-A tela **Universidade** segue a mesma regra: dados institucionais, logo e mapa são gravados juntos
+A tela **Universidade** segue a mesma regra: dados institucionais e mapa são gravados juntos
 pelo botão _Modificar universidade_.
 
 No formulário da atividade o campo **Link do projeto** só aparece quando o tipo é _Projeto_, e aí é
@@ -233,8 +278,10 @@ _Informações_ da tela do projeto mostram o card **Materiais do projeto**
   salvar. A imagem do mapa vem da API, que libera CORS para o front; se o mapa estiver num bucket R2 sem
   CORS, a geração falha com um aviso.
 - **Abrir template de página** — abre `/project-template` em nova aba: o mesmo formato da antiga tela
-  de projeto (cabeçalho, card de dados, indicadores, gráficos, últimos registros, local no campus e
-  sobre o projeto), com áreas pontilhadas indicando onde fica cada informação, sem dados fictícios.
+  de projeto (cabeçalho, card de dados, indicadores, gráfico anual, últimos registros, local no campus e
+  sobre o projeto), com áreas pontilhadas indicando onde fica cada informação. O gráfico contém
+  dados de exemplo identificados, 12 meses e um seletor de ano; o mesmo componente é usado pelo
+  repositório Vite `project-template`.
   A rota é pública (`middleware.ts`) para quem monta a página do projeto fora do sistema.
 
 ## Tela da atividade
@@ -242,9 +289,9 @@ _Informações_ da tela do projeto mostram o card **Materiais do projeto**
 `/activity/[slug]` tem no topo os botões _Página pública_, _Editar_ e, conforme o tipo, _Abrir
 projeto_ (projeto, abre o link em nova aba) ou _Movimentar ação_ (ação, abre o modal). As abas são:
 
-- **Movimentações** (só em ações): cards _Total realizado_ e _Movimentações_, os gráficos
-  _Quantidade por dia_ (barras) e _Total realizado_ (área acumulada) do shadcn chart
-  (`components/charts/movement-charts.tsx`) e a tabela com data, nome, descrição, quantidade e quem
+- **Movimentações** (só em ações): cards _Total realizado_ e _Movimentações_, um gráfico de área
+  _Movimentações por mês_ do shadcn chart (`components/charts/movement-charts.tsx`), com os totais
+  de janeiro a dezembro e seletor de ano, e a tabela com data, nome, descrição, quantidade e quem
   lançou, paginada em 10;
 - **Informações**: dados da atividade, com o link do projeto (projetos) ou o total realizado (ações);
 - **Local**: o pin no mapa do campus.
@@ -274,10 +321,15 @@ pin. A regra do destino fica em `lib/activity-links.ts`.
 A página `/public/[university]/activity/[slug]` mantém o layout original da tela (card de dados
 no topo, bloco de dois terços ao lado do _Local no campus_ e _Sobre a atividade_ no fim). No card de
 dados, **Registros** e **Medições** viraram **Movimentações** e **Total realizado**; o seletor de
-agrupamento e os gráficos de medição saíram, e no lugar deles, nas ações, ficam os gráficos
-_Quantidade por dia_ e _Total realizado_ (`components/charts/movement-charts.tsx`); e o bloco que listava os últimos registros agora lista as
+agrupamento e os gráficos de medição saíram, e no lugar deles, nas ações, fica o gráfico anual
+_Movimentações por mês_ (`components/charts/movement-charts.tsx`); e o bloco que listava os últimos registros agora lista as
 movimentações da ação (`components/activity/movement-list.tsx`: tabela no desktop, cartões no
 celular), atualizadas em tempo real.
+
+O gráfico soma todas as movimentações por mês, independentemente da paginação da lista, e exibe
+zero nos meses sem registros. O seletor começa no ano da data de início da atividade; sem essa
+data, usa o ano de criação. A soma mensal não é acumulada entre meses. A regra e os testes ficam
+em `lib/monthly-movements.ts` e `tests/monthly-movements.test.mjs` (`npm run test:charts`).
 
 ## Limite dos textos
 
@@ -313,9 +365,9 @@ Nome de atividade, categoria, usuário ou movimentação não estoura mais o lay
   e é a **própria prévia que abre o seletor de arquivos** do computador — não há botão de trocar. Ao
   escolher, o arquivo sobe na hora (`POST /uploads/file`) com toast de carregamento e a URL devolvida
   é gravada no cadastro. Para tirar a imagem existe um **X no canto superior direito** do quadro, que
-  deixa o cadastro sem logo ou sem mapa. Vale para o logo e o mapa da universidade e para a imagem da
+  deixa o cadastro sem imagem. Vale para o mapa da universidade e para a imagem da
   categoria — e funciona sem o R2 configurado, porque a API grava em disco e serve em `/uploads`.
-- Na tela **Universidade** o logo e a imagem do mapa ficam lado a lado no card _Imagens_, e o mapa é
+- Na tela **Universidade** a imagem do mapa fica no card _Imagem do mapa_, e o mapa é
   exibido depois, em miniatura: **clicar nele abre o mapa em tela cheia** num diálogo responsivo (com
   os pins das atividades). As dimensões da imagem do mapa são medidas automaticamente no envio, então
   não existem mais campos de largura e altura — e essas colunas também saíram do banco: o `CampusMap`

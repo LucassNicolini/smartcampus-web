@@ -4,6 +4,7 @@ out
 build
 .env
 .env.local
+.env.docker
 *.log
 next-env.d.ts
 .DS_Store

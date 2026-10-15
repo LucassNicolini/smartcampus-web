@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Leaf, MapPinned, Search } from 'lucide-react'
+import { ArrowRight, MapPinned, Search } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -27,6 +27,7 @@ import { CategoryFilterBar } from '@/components/filters/category-filter-bar'
 import { CampusMap } from '@/components/map/campus-map'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { EmptyState } from '@/components/shared/empty-state'
+import { UnoescBrand } from '@/components/shared/unoesc-brand'
 import { usePublicActivities, usePublicCategories, usePublicUniversity } from '@/hooks/use-queries'
 import { useRealtime } from '@/hooks/use-realtime'
 import { generalInfoLink } from '@/lib/activity-links'
@@ -128,20 +129,11 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
     <main className="min-h-dvh">
       <header className="bg-background/85 sticky top-0 z-30 border-b backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
-          <span className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-            <Leaf className="size-5" />
-          </span>
           <div className="min-w-0 flex-1">
-            {university.isLoading ? (
-              <Skeleton className="h-5 w-48" />
-            ) : (
-              <>
-                <p className="truncate text-sm font-semibold">{university.data?.name}</p>
-                <p className="text-muted-foreground truncate text-xs">
-                  Projetos e ações de sustentabilidade no campus
-                </p>
-              </>
-            )}
+            <UnoescBrand />
+            <p className="text-muted-foreground mt-1 truncate text-xs">
+              Projetos e ações de sustentabilidade no campus
+            </p>
           </div>
           <Button asChild variant="outline" size="sm">
             <Link href="/login">Entrar</Link>

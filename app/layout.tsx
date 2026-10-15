@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   },
   description:
     'Plataforma de gestão de projetos e ações de sustentabilidade nos campi da universidade',
-  icons: { icon: '/brand/smart-campus-favicon.svg' },
+  icons: { icon: { url: '/brand/logo-unoesc.png', type: 'image/png' } },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

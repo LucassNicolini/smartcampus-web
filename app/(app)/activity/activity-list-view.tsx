@@ -22,12 +22,16 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { FilterBar, FilterField } from '@/components/shared/filter-bar'
 import { PageShell } from '@/components/shared/page-header'
 import { useActivities, useCategories } from '@/hooks/use-queries'
+import { useSessionUser } from '@/hooks/use-api'
+import { managedActivityKind } from '@/lib/permissions'
 
-export function ActivityListView() {
+export function ActivityListView({ initialCategory }: { initialCategory?: string }) {
+  const { user } = useSessionUser()
+  const allowedKind = managedActivityKind(user?.role)
   const [search, setSearch] = useState('')
   const [kind, setKind] = useState('all')
   const [status, setStatus] = useState('all')
-  const [categoryIds, setCategoryIds] = useState<string[]>([])
+  const [categoryIds, setCategoryIds] = useState<string[]>(initialCategory ? [initialCategory] : [])
   const [startFrom, setStartFrom] = useState('')
   const [endTo, setEndTo] = useState('')
   const [page, setPage] = useState(1)
@@ -38,7 +42,7 @@ export function ActivityListView() {
     page,
     perPage: PAGE_SIZE,
     search: search.trim() ? search.trim() : undefined,
-    kind: kind === 'all' ? undefined : kind,
+    kind: allowedKind ?? (kind === 'all' ? undefined : kind),
     status: status === 'all' ? undefined : status,
     categories: categoryIds.length > 0 ? categoryIds : undefined,
     startFrom: startFrom ? new Date(`${startFrom}T00:00:00`).toISOString() : undefined,
@@ -49,8 +53,18 @@ export function ActivityListView() {
 
   return (
     <PageShell
-      title="Atividades"
-      description="Projetos e ações da universidade, com link do projeto, movimentações das ações e localização no campus."
+      title={
+        allowedKind === 'ACTION'
+          ? 'Minhas ações'
+          : allowedKind === 'PROJECT'
+            ? 'Meus projetos'
+            : 'Atividades'
+      }
+      description={
+        allowedKind
+          ? 'Atividades vinculadas a você e suas movimentações.'
+          : 'Projetos e ações da universidade, com link do projeto, movimentações das ações e localização no campus.'
+      }
       actions={
         <Button asChild>
           <Link href="/activity/new">
@@ -79,7 +93,8 @@ export function ActivityListView() {
 
         <FilterField label="Tipo" htmlFor="activity-kind">
           <Select
-            value={kind}
+            value={allowedKind ?? kind}
+            disabled={Boolean(allowedKind)}
             onValueChange={(value) => {
               setKind(value)
               setPage(1)
@@ -89,7 +104,7 @@ export function ActivityListView() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos os tipos</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
               <SelectItem value="PROJECT">Projetos</SelectItem>
               <SelectItem value="ACTION">Ações</SelectItem>
             </SelectContent>
@@ -108,7 +123,7 @@ export function ActivityListView() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos os status</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
               <SelectItem value="ACTIVE">Em andamento</SelectItem>
               <SelectItem value="PAUSED">Pausados</SelectItem>
               <SelectItem value="COMPLETED">Concluídos</SelectItem>

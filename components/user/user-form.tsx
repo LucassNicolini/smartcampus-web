@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { useCreateUser, useUpdateUser } from '@/hooks/use-queries'
 import { PageShell } from '@/components/shared/page-header'
 import { submitWithToast } from '@/lib/feedback'
@@ -93,6 +92,7 @@ export function UserForm({
     <PageShell
       title={title}
       description={description}
+      backHref="/user"
       actions={
         <Button type="submit" form="user-form" disabled={isSaving}>
           {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
@@ -150,7 +150,7 @@ export function UserForm({
             <div className="space-y-2">
               <Label htmlFor="user-role">Perfil</Label>
               <Select value={role} onValueChange={(value) => setRole(value as AppUser['role'])}>
-                <SelectTrigger id="user-role">
+                <SelectTrigger id="user-role" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -161,14 +161,20 @@ export function UserForm({
               </Select>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border px-3 py-2 sm:col-span-2">
-              <div>
-                <Label htmlFor="user-active">Usuário ativo</Label>
-                <p className="text-muted-foreground text-xs">
-                  Usuários inativos não conseguem entrar no sistema.
-                </p>
-              </div>
-              <Switch id="user-active" checked={isActive} onCheckedChange={setIsActive} />
+            <div className="space-y-2">
+              <Label htmlFor="user-active">Situação</Label>
+              <Select
+                value={isActive ? 'true' : 'false'}
+                onValueChange={(value) => setIsActive(value === 'true')}
+              >
+                <SelectTrigger id="user-active" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="true">Ativo</SelectItem>
+                  <SelectItem value="false">Inativo</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </CardContent>
         </Card>

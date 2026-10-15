@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ListTree, Pencil, Plus, Search, Sprout } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -93,7 +93,10 @@ export function CategoryView() {
             <Input
               id="category-search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                paged.setPage(1)
+              }}
               placeholder="Buscar por nome ou descrição"
               className="pl-9"
             />
@@ -101,20 +104,32 @@ export function CategoryView() {
         </FilterField>
 
         <FilterField label="Situação" htmlFor="category-situation">
-          <Select value={situation} onValueChange={setSituation}>
+          <Select
+            value={situation}
+            onValueChange={(value) => {
+              setSituation(value)
+              paged.setPage(1)
+            }}
+          >
             <SelectTrigger id="category-situation" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas as situações</SelectItem>
-              <SelectItem value="active">Apenas ativas</SelectItem>
-              <SelectItem value="inactive">Apenas inativas</SelectItem>
+              <SelectItem value="all">Todas</SelectItem>
+              <SelectItem value="active">Ativas</SelectItem>
+              <SelectItem value="inactive">Inativas</SelectItem>
             </SelectContent>
           </Select>
         </FilterField>
 
         <FilterField label="Uso" htmlFor="category-usage">
-          <Select value={usage} onValueChange={setUsage}>
+          <Select
+            value={usage}
+            onValueChange={(value) => {
+              setUsage(value)
+              paged.setPage(1)
+            }}
+          >
             <SelectTrigger id="category-usage" className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -127,12 +142,18 @@ export function CategoryView() {
         </FilterField>
 
         <FilterField label="Tipo" htmlFor="category-origin">
-          <Select value={origin} onValueChange={setOrigin}>
+          <Select
+            value={origin}
+            onValueChange={(value) => {
+              setOrigin(value)
+              paged.setPage(1)
+            }}
+          >
             <SelectTrigger id="category-origin" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos os tipos</SelectItem>
+              <SelectItem value="all">Todas</SelectItem>
               <SelectItem value="system">Padrão (ODS)</SelectItem>
               <SelectItem value="custom">Criadas manualmente</SelectItem>
             </SelectContent>
@@ -143,9 +164,6 @@ export function CategoryView() {
       <Card>
         <CardHeader>
           <CardTitle>Categorias disponíveis</CardTitle>
-          <CardDescription>
-            Clique em Atividades para ver todos os projetos e ações vinculados à categoria
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {categories.isLoading ? (

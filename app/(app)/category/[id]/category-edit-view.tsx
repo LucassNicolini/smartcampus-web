@@ -13,7 +13,7 @@ export function CategoryEditView({ id }: { id: string }) {
 
   if (category.isLoading) {
     return (
-      <PageShell title="Editar categoria">
+      <PageShell title="Editar categoria" backHref="/category">
         <Skeleton className="h-64 w-full" />
       </PageShell>
     )
@@ -21,7 +21,7 @@ export function CategoryEditView({ id }: { id: string }) {
 
   if (!category.data) {
     return (
-      <PageShell title="Editar categoria">
+      <PageShell title="Editar categoria" backHref="/category">
         <EmptyState
           title="Categoria não encontrada"
           description="Ela pode pertencer a outra universidade."
@@ -39,6 +39,7 @@ export function CategoryEditView({ id }: { id: string }) {
     return (
       <PageShell
         title={category.data.name}
+        backHref="/category"
         description="Categoria padrão do sistema: os 17 ODS são compartilhados por todas as universidades e não podem ser alterados."
       >
         <EmptyState

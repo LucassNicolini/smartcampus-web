@@ -8,12 +8,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { getSession, signIn } from 'next-auth/react'
 import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { UnoescBrand } from '@/components/shared/unoesc-brand'
 import { cn } from '@/lib/utils'
 
 const schema = z.object({
@@ -27,6 +28,7 @@ export function LoginForm({ className }: { className?: string }) {
   const searchParams = useSearchParams()
   const callbackUrl = searchParams.get('callbackUrl') ?? '/'
   const [formError, setFormError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
 
   const {
     register,
@@ -80,15 +82,7 @@ export function LoginForm({ className }: { className?: string }) {
           <form onSubmit={onSubmit} className="p-6 md:p-8" noValidate>
             <FieldGroup>
               <div className="flex flex-col items-center gap-3 text-center">
-                <Image
-                  src="/brand/smart-campus-logo.svg"
-                  alt="Smart Campus"
-                  width={200}
-                  height={48}
-                  className="h-12 w-auto object-contain"
-                  unoptimized
-                  priority
-                />
+                <UnoescBrand logoClassName="size-12" nameClassName="w-36" />
                 <div className="space-y-1">
                   <h1 className="text-2xl font-bold">Entrar no Smart Campus</h1>
                   <p className="text-muted-foreground text-sm text-balance">
@@ -112,14 +106,29 @@ export function LoginForm({ className }: { className?: string }) {
 
               <Field>
                 <FieldLabel htmlFor="password">Senha</FieldLabel>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  aria-invalid={Boolean(errors.password)}
-                  {...register('password')}
-                />
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    className="pr-10"
+                    aria-invalid={Boolean(errors.password)}
+                    {...register('password')}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute top-1/2 right-1 size-8 -translate-y-1/2"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Visualizar senha'}
+                    aria-controls="password"
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((visible) => !visible)}
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </Button>
+                </div>
                 {errors.password ? <FieldError>{errors.password.message}</FieldError> : null}
               </Field>
 

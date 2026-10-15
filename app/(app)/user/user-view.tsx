@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Pencil, Plus, Search, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -88,7 +88,7 @@ export function UserView() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos os perfis</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
               <SelectItem value="UNIVERSITY_ADMIN">{roleLabels.UNIVERSITY_ADMIN}</SelectItem>
               <SelectItem value="ACTION_MANAGER">{roleLabels.ACTION_MANAGER}</SelectItem>
               <SelectItem value="PROJECT_MANAGER">{roleLabels.PROJECT_MANAGER}</SelectItem>
@@ -108,9 +108,9 @@ export function UserView() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas as situações</SelectItem>
-              <SelectItem value="active">Apenas ativos</SelectItem>
-              <SelectItem value="inactive">Apenas inativos</SelectItem>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="active">Ativos</SelectItem>
+              <SelectItem value="inactive">Inativos</SelectItem>
             </SelectContent>
           </Select>
         </FilterField>
@@ -119,7 +119,6 @@ export function UserView() {
       <Card>
         <CardHeader>
           <CardTitle>Equipe</CardTitle>
-          <CardDescription>Perfis definem o que cada pessoa pode fazer</CardDescription>
         </CardHeader>
         <CardContent>
           {users.isLoading ? (

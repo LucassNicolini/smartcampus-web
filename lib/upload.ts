@@ -1,6 +1,6 @@
 import { API_URL, ApiError } from './api-client'
 
-export type UploadTarget = 'university-map' | 'university-logo' | 'category-icon'
+export type UploadTarget = 'university-map' | 'category-icon'
 
 export type UploadedFile = {
   key: string

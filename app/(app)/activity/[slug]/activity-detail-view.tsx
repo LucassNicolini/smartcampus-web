@@ -85,16 +85,22 @@ export function ActivityDetailView({ slug }: { slug: string }) {
       : null
 
   const saveLocation = async (value: PickedLocation | null) => {
-    if (!value) return
-
-    await submitWithToast(
+    const result = await submitWithToast(
       () =>
         updateLocation.mutateAsync({
           id: activity.id,
-          body: { mapX: value.mapX, mapY: value.mapY, locationLabel: value.locationLabel },
+          body: {
+            mapX: value?.mapX ?? null,
+            mapY: value?.mapY ?? null,
+            locationLabel: value?.locationLabel ?? null,
+          },
         }),
-      { loading: 'Salvando o local no mapa...', success: 'Local atualizado no mapa do campus.' },
+      {
+        loading: value ? 'Salvando o local no mapa...' : 'Removendo marcação do mapa...',
+        success: value ? 'Local atualizado no mapa do campus.' : 'Marcação removida e salva.',
+      },
     )
+    return result.ok
   }
 
   const totalMovements = movements.data?.meta.total ?? activity._count?.movements ?? 0
@@ -194,8 +200,12 @@ export function ActivityDetailView({ slug }: { slug: string }) {
               />
             </div>
 
-            {movements.data && movements.data.series.length > 0 ? (
-              <MovementCharts series={movements.data.series} />
+            {movements.data ? (
+              <MovementCharts
+                series={movements.data.series}
+                startDate={activity.startDate}
+                createdAt={activity.createdAt}
+              />
             ) : null}
 
             <Card>
@@ -345,7 +355,8 @@ export function ActivityDetailView({ slug }: { slug: string }) {
               <MapLocationPicker
                 imageUrl={university.data?.mapImageUrl}
                 value={location}
-                onChange={(value) => void saveLocation(value)}
+                onChange={saveLocation}
+                disabled={updateLocation.isPending}
                 triggerLabel={location ? 'Alterar local no mapa' : 'Marcar local no mapa'}
               />
             </CardContent>

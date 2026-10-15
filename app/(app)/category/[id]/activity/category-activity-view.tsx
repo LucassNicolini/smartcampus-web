@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Sprout } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ActivityTable } from '@/components/activity/activity-table'
 import { CategoryIcon } from '@/components/shared/category-icon'
@@ -13,7 +13,6 @@ import { DataPagination, PAGE_SIZE } from '@/components/shared/data-pagination'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageShell } from '@/components/shared/page-header'
 import { useActivities, useCategory } from '@/hooks/use-queries'
-import { formatNumber } from '@/lib/format'
 
 export function CategoryActivityView({ id }: { id: string }) {
   const [page, setPage] = useState(1)
@@ -26,7 +25,7 @@ export function CategoryActivityView({ id }: { id: string }) {
 
   if (category.isLoading) {
     return (
-      <PageShell title="Atividades da categoria">
+      <PageShell title="Atividades da categoria" backHref="/category">
         <Skeleton className="h-64 w-full" />
       </PageShell>
     )
@@ -34,7 +33,7 @@ export function CategoryActivityView({ id }: { id: string }) {
 
   if (!category.data) {
     return (
-      <PageShell title="Atividades da categoria">
+      <PageShell title="Atividades da categoria" backHref="/category">
         <EmptyState
           title="Categoria não encontrada"
           description="Ela pode pertencer a outra universidade."
@@ -48,11 +47,10 @@ export function CategoryActivityView({ id }: { id: string }) {
     )
   }
 
-  const total = activities.data?.meta.total ?? 0
-
   return (
     <PageShell
       title={category.data.name}
+      backHref="/category"
       description={
         category.data.description ?? 'Projetos e ações da universidade vinculados a esta categoria.'
       }
@@ -70,9 +68,6 @@ export function CategoryActivityView({ id }: { id: string }) {
       <Card>
         <CardHeader>
           <CardTitle>Atividades vinculadas</CardTitle>
-          <CardDescription>
-            {formatNumber(total)} atividade(s) usando esta categoria nesta universidade
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {activities.isLoading ? (

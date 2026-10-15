@@ -14,7 +14,7 @@ export function UserEditView({ id }: { id: string }) {
 
   if (user.isLoading) {
     return (
-      <PageShell title="Editar usuário">
+      <PageShell title="Editar usuário" backHref="/user">
         <Skeleton className="h-64 w-full" />
       </PageShell>
     )
@@ -22,7 +22,7 @@ export function UserEditView({ id }: { id: string }) {
 
   if (!user.data) {
     return (
-      <PageShell title="Editar usuário">
+      <PageShell title="Editar usuário" backHref="/user">
         <EmptyState
           title="Usuário não encontrado"
           description="Ele pode pertencer a outra universidade."
