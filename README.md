@@ -272,7 +272,7 @@ Quando a atividade é um **projeto**, o formulário (depois do card _Local no ca
 _Informações_ da tela do projeto mostram o card **Materiais do projeto**
 (`components/activity/project-kit.tsx`):
 
-- **Baixar imagem do local no mapa** — só aparece quando o pin já está marcado. Gera no navegador um
+- **Baixar imagem da atividade no mapa** — só aparece quando o pin já está marcado. Gera no navegador um
   PNG com a imagem do mapa da universidade no tamanho original e o pin na cor da primeira categoria
   (`lib/map-pin-image.ts`, via canvas). No formulário vale o local escolhido na hora, mesmo antes de
   salvar. A imagem do mapa vem da API, que libera CORS para o front; se o mapa estiver num bucket R2 sem

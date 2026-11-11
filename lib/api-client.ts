@@ -51,16 +51,17 @@ export function buildQueryString(query?: Record<string, QueryValue>): string {
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, token, query, signal, baseUrl } = options
+  const formData = body instanceof FormData
 
   const headers: Record<string, string> = { accept: 'application/json' }
 
-  if (body !== undefined) headers['content-type'] = 'application/json'
+  if (body !== undefined && !formData) headers['content-type'] = 'application/json'
   if (token) headers.authorization = `Bearer ${token}`
 
   const response = await fetch(`${baseUrl ?? API_URL}${path}${buildQueryString(query)}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: formData ? body : JSON.stringify(body),
     signal,
     cache: 'no-store',
   })
@@ -72,11 +73,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (!response.ok) {
     const error = payload as { message?: string; code?: string; details?: unknown } | null
+    const code = typeof error?.code === 'string' ? error.code : undefined
 
     throw new ApiError(
-      error?.message ?? `Falha na requisição (${response.status})`,
+      code && typeof error?.message === 'string' && error.message.trim()
+        ? error.message
+        : `Não foi possível concluir a solicitação (${response.status}).`,
       response.status,
-      error?.code ?? 'REQUEST_ERROR',
+      code,
       error?.details,
     )
   }

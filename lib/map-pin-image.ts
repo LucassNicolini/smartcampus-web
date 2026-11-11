@@ -3,7 +3,7 @@ import { FALLBACK_MAP_IMAGE } from '@/components/map/campus-map'
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
-    // A imagem vem da API (outra origem); sem isso o canvas fica bloqueado para exportar.
+    // A imagem do mapa pode vir de outra origem.
     image.crossOrigin = 'anonymous'
     image.onload = () => resolve(image)
     image.onerror = () => reject(new Error('Não foi possível carregar a imagem do mapa.'))
@@ -11,77 +11,172 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-function drawPin(
+function drawLabel(
   context: CanvasRenderingContext2D,
+  label: HTMLElement,
   x: number,
   y: number,
-  size: number,
-  color: string,
+  scale: number,
 ) {
-  const radius = size / 2
-  const centerY = y - size * 0.95
+  const rect = label.getBoundingClientRect()
+  const style = getComputedStyle(label)
 
   context.save()
-  context.shadowColor = 'rgba(0, 0, 0, 0.35)'
-  context.shadowBlur = size * 0.35
-  context.shadowOffsetY = size * 0.08
-
-  // Gota: círculo com a ponta encostando no ponto marcado.
   context.beginPath()
-  context.moveTo(x, y)
-  context.bezierCurveTo(
-    x - radius * 0.35,
-    centerY + radius * 0.9,
-    x - radius,
-    centerY + radius * 0.45,
-    x - radius,
-    centerY,
-  )
-  context.arc(x, centerY, radius, Math.PI, 0)
-  context.bezierCurveTo(
-    x + radius,
-    centerY + radius * 0.45,
-    x + radius * 0.35,
-    centerY + radius * 0.9,
-    x,
-    y,
-  )
-  context.closePath()
-  context.fillStyle = color
+  context.roundRect(x, y, rect.width, rect.height, parseFloat(style.borderTopLeftRadius))
+  context.fillStyle = style.backgroundColor
+  context.shadowColor = 'rgb(0 0 0 / 0.15)'
+  context.shadowBlur = 6 * scale
+  context.shadowOffsetY = 3 * scale
   context.fill()
   context.restore()
-
-  context.lineWidth = Math.max(2, size * 0.09)
-  context.strokeStyle = '#ffffff'
+  context.strokeStyle = style.borderTopColor
+  context.lineWidth = parseFloat(style.borderTopWidth)
   context.stroke()
 
-  context.beginPath()
-  context.arc(x, centerY, radius * 0.38, 0, Math.PI * 2)
-  context.fillStyle = '#ffffff'
-  context.fill()
+  // Lê as quebras produzidas pelo próprio rótulo do mapa, inclusive em palavras longas.
+  const range = document.createRange()
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  for (const element of label.querySelectorAll<HTMLElement>('[data-pin-text]')) {
+    const text = element.firstChild
+    if (!(text instanceof Text)) continue
+    const lines = new Map<number, string>()
+    let offset = 0
+    for (const character of text.data) {
+      range.setStart(text, offset)
+      offset += character.length
+      range.setEnd(text, offset)
+      const bounds = range.getBoundingClientRect()
+      const center = bounds.top + bounds.height / 2
+      lines.set(center, (lines.get(center) ?? '') + character)
+    }
+
+    const textStyle = getComputedStyle(element)
+    context.fillStyle = textStyle.color
+    context.font = `${textStyle.fontWeight} ${textStyle.fontSize} ${textStyle.fontFamily}`
+    for (const [center, line] of lines) {
+      context.fillText(line.trim(), x + rect.width / 2, y + center - rect.top)
+    }
+  }
 }
 
-/**
- * Gera um PNG com a imagem do mapa do campus e o pin do projeto, no tamanho original do mapa,
- * e baixa o arquivo no navegador.
- */
+async function drawMarker(
+  context: CanvasRenderingContext2D,
+  marker: HTMLElement,
+  x: number,
+  y: number,
+) {
+  const head = marker.querySelector<HTMLElement>('[data-pin-part="head"]')
+  const tip = marker.querySelector<HTMLElement>('[data-pin-part="tip"]')
+  const label = marker.querySelector<HTMLElement>('[data-pin-part="label"]')
+  const glyph = head?.querySelector('svg')
+  if (!head || !tip || !label || !glyph) throw new Error('Não foi possível encontrar o pin.')
+
+  const markerRect = marker.getBoundingClientRect()
+  const headRect = head.getBoundingClientRect()
+  const tipRect = tip.getBoundingClientRect()
+  const labelRect = label.getBoundingClientRect()
+  const glyphRect = glyph.getBoundingClientRect()
+  const headStyle = getComputedStyle(head)
+  const tipStyle = getComputedStyle(tip)
+  const iconSvg = glyph.cloneNode(true) as SVGSVGElement
+  iconSvg.setAttribute('stroke', getComputedStyle(glyph).color)
+  const icon = await loadImage(
+    `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(iconSvg))}`,
+  )
+
+  const anchorX = markerRect.left + markerRect.width / 2
+  const anchorY = markerRect.bottom
+  const { width, height } = context.canvas
+  const scale = width / 1200
+  context.save()
+  context.translate(x, y)
+  context.scale(scale, scale)
+
+  const radius = headRect.width / 2
+  const rim = (parseFloat(headStyle.borderTopWidth) * headRect.width) / head.offsetWidth
+  context.save()
+  context.beginPath()
+  context.arc(
+    headRect.left + radius - anchorX,
+    headRect.top + radius - anchorY,
+    radius - rim / 2,
+    0,
+    Math.PI * 2,
+  )
+  context.fillStyle = headStyle.backgroundColor
+  context.strokeStyle = headStyle.borderTopColor
+  context.lineWidth = rim
+  context.shadowColor = 'rgb(0 0 0 / 0.2)'
+  context.shadowBlur = 10 * scale
+  context.shadowOffsetY = 4 * scale
+  context.fill()
+  context.restore()
+  context.strokeStyle = headStyle.borderTopColor
+  context.lineWidth = rim
+  context.stroke()
+  context.drawImage(
+    icon,
+    glyphRect.left - anchorX,
+    glyphRect.top - anchorY,
+    glyphRect.width,
+    glyphRect.height,
+  )
+
+  const tipX = tipRect.left + tipRect.width / 2 - anchorX
+  const tipY = tipRect.top + tipRect.height / 2 - anchorY
+  const halfTip = tipRect.width / 2
+  context.beginPath()
+  context.moveTo(tipX - halfTip, tipY)
+  context.lineTo(tipX, tipY - halfTip)
+  context.lineTo(tipX + halfTip, tipY)
+  context.lineTo(tipX, tipY + halfTip)
+  context.closePath()
+  context.fillStyle = tipStyle.backgroundColor
+  context.fill()
+  const tipBorder = parseFloat(tipStyle.borderBottomWidth)
+  context.beginPath()
+  context.moveTo(tipX - halfTip + tipBorder / 2, tipY)
+  context.lineTo(tipX, tipY + halfTip - tipBorder / Math.SQRT2)
+  context.lineTo(tipX + halfTip - tipBorder / 2, tipY)
+  context.strokeStyle = tipStyle.borderBottomColor
+  context.lineWidth = tipBorder
+  context.stroke()
+
+  const margin = 4
+  const left = Math.min(
+    Math.max(labelRect.left - anchorX, margin - x / scale),
+    (width - x) / scale - labelRect.width - margin,
+  )
+  const below = labelRect.top - anchorY
+  const top =
+    below + labelRect.height + margin <= (height - y) / scale
+      ? below
+      : Math.max(margin - y / scale, headRect.top - anchorY - labelRect.height - margin)
+  drawLabel(context, label, left, top, scale)
+  context.restore()
+}
+
+/** Baixa o mapa no tamanho original, com o pin e o rótulo que aparecem no mapa público. */
 export async function downloadPinnedMapImage({
   mapImageUrl,
   mapX,
   mapY,
-  color,
+  marker,
   fileName,
 }: {
   mapImageUrl?: string | null
   mapX: number
   mapY: number
-  color: string
+  marker: HTMLElement
   fileName: string
 }): Promise<void> {
-  const image = await loadImage(mapImageUrl ?? FALLBACK_MAP_IMAGE)
-
-  const width = image.naturalWidth || 1600
-  const height = image.naturalHeight || 1000
+  const [image] = await Promise.all([
+    loadImage(mapImageUrl ?? FALLBACK_MAP_IMAGE),
+    document.fonts.ready,
+  ])
+  const { naturalWidth: width, naturalHeight: height } = image
 
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -91,7 +186,7 @@ export async function downloadPinnedMapImage({
   if (!context) throw new Error('O navegador não conseguiu gerar a imagem.')
 
   context.drawImage(image, 0, 0, width, height)
-  drawPin(context, (mapX / 100) * width, (mapY / 100) * height, Math.max(28, width * 0.035), color)
+  await drawMarker(context, marker, (mapX / 100) * width, (mapY / 100) * height)
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw new Error('Não foi possível gerar a imagem do mapa.')

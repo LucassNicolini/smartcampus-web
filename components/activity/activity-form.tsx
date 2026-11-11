@@ -1,12 +1,11 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
-import { z } from 'zod'
+import { CategoryCombobox } from '@/components/activity/category-combobox'
+import { ProjectKit } from '@/components/activity/project-kit'
+import { UserCombobox } from '@/components/activity/user-combobox'
+import { MapLocationPicker, type PickedLocation } from '@/components/map/map-location-picker'
+import { DatePicker } from '@/components/shared/date-picker'
+import { PageShell } from '@/components/shared/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -19,12 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { CategoryCombobox } from '@/components/activity/category-combobox'
-import { ProjectKit } from '@/components/activity/project-kit'
-import { UserCombobox } from '@/components/activity/user-combobox'
-import { MapLocationPicker, type PickedLocation } from '@/components/map/map-location-picker'
-import { DatePicker } from '@/components/shared/date-picker'
-import { PageShell } from '@/components/shared/page-header'
+import { useSessionUser } from '@/hooks/use-api'
 import {
   useCategories,
   useCreateActivity,
@@ -34,9 +28,16 @@ import {
   useUsers,
 } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
-import { useSessionUser } from '@/hooks/use-api'
+import { formErrorMap } from '@/lib/form-validation'
 import { isAdministrator, managedActivityKind } from '@/lib/permissions'
 import type { Activity } from '@/lib/types'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Loader2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
+import { z } from 'zod'
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -137,7 +138,7 @@ export function ActivityForm({
     watch,
     formState: { errors, isSubmitted },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema, { errorMap: formErrorMap }),
     defaultValues: {
       title: activity?.title ?? '',
       summary: activity?.summary ?? '',
@@ -235,9 +236,6 @@ export function ActivityForm({
     >
       <form id={FORM_ID} onSubmit={onSubmit} className="space-y-4" noValidate>
         <Card>
-          <CardHeader>
-            <CardTitle>Identificação</CardTitle>
-          </CardHeader>
           <CardContent className="grid gap-5 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="title">Título</Label>
@@ -251,6 +249,17 @@ export function ActivityForm({
               {errors.title ? (
                 <p className="text-destructive text-sm">{errors.title.message}</p>
               ) : null}
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="description">Descrição</Label>
+              <Textarea
+                id="description"
+                rows={5}
+                maxLength={400}
+                placeholder="Contexto da atividade, equipe envolvida, como é executada..."
+                {...register('description')}
+              />
             </div>
 
             <div className="grid gap-5 sm:grid-cols-3 md:col-span-2">
@@ -338,17 +347,6 @@ export function ActivityForm({
                 maxLength={400}
                 placeholder="Reaproveitamento da água da chuva captada pelo telhado"
                 {...register('summary')}
-              />
-            </div>
-
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="description">Descrição</Label>
-              <Textarea
-                id="description"
-                rows={5}
-                maxLength={400}
-                placeholder="Contexto da atividade, equipe envolvida, como é executada..."
-                {...register('description')}
               />
             </div>
 

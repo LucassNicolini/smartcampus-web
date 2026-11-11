@@ -39,6 +39,7 @@ export function ImageUploadField({
     const result = await submitWithToast(() => uploadFile({ file, target, token }), {
       loading: `Enviando ${file.name}...`,
       success: 'Imagem enviada.',
+      error: 'Não foi possível enviar a imagem.',
     })
 
     if (result.ok) onChange(result.data)

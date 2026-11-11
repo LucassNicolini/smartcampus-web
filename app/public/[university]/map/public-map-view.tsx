@@ -205,11 +205,13 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                       {activityKindLabels[activity.kind]} · {activity.locationLabel ?? 'Campus'}
                     </p>
                   </div>
-                  <Badge variant="outline">{formatNumber(activity._count?.movements ?? 0)}</Badge>
+                  {activity.kind === 'ACTION' ? (
+                    <Badge variant="outline">{formatNumber(activity._count?.movements ?? 0)}</Badge>
+                  ) : null}
                 </div>
 
                 <p className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
-                  {activity.summary ?? 'Sem resumo cadastrado.'}
+                  {activity.description ?? 'Sem descrição cadastrada.'}
                 </p>
 
                 <div className="flex flex-wrap gap-1">
@@ -244,8 +246,8 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
               <div className="space-y-4">
                 <div className="space-y-1">
                   <p className="text-muted-foreground text-xs tracking-wide uppercase">Descrição</p>
-                  <p className="text-sm wrap-anywhere">
-                    {selected.summary ?? 'Sem descrição cadastrada.'}
+                  <p className="text-sm wrap-anywhere whitespace-pre-line">
+                    {selected.description ?? 'Sem descrição cadastrada.'}
                   </p>
                 </div>
 
@@ -293,12 +295,14 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">Início</p>
                     <p>{formatDate(selected.startDate ?? null)}</p>
                   </div>
-                  <div>
-                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                      Movimentações
-                    </p>
-                    <p className="font-mono">{formatNumber(selected._count?.movements ?? 0)}</p>
-                  </div>
+                  {selected.kind === 'ACTION' ? (
+                    <div>
+                      <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                        Movimentações
+                      </p>
+                      <p className="font-mono">{formatNumber(selected._count?.movements ?? 0)}</p>
+                    </div>
+                  ) : null}
                 </div>
               </div>
 

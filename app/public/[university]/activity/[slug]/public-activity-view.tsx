@@ -97,8 +97,8 @@ export function PublicActivityView({
 
                 <div className="space-y-1">
                   <p className="text-muted-foreground text-xs tracking-wide uppercase">Descrição</p>
-                  <p className="max-w-3xl text-sm wrap-anywhere">
-                    {activity.summary ?? activity.description ?? 'Sem descrição cadastrada.'}
+                  <p className="max-w-3xl text-sm wrap-anywhere whitespace-pre-line">
+                    {activity.description ?? 'Sem descrição cadastrada.'}
                   </p>
                 </div>
 
@@ -148,18 +148,22 @@ export function PublicActivityView({
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">Início</p>
                     <p>{formatDate(activity.startDate)}</p>
                   </div>
-                  <div>
-                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                      Movimentações
-                    </p>
-                    <p className="font-mono">{formatNumber(activity._count?.movements ?? 0)}</p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground text-xs tracking-wide uppercase">
-                      Total realizado
-                    </p>
-                    <p className="font-mono">{formatNumber(activity.movementsTotal ?? 0)}</p>
-                  </div>
+                  {isAction ? (
+                    <>
+                      <div>
+                        <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                          Movimentações
+                        </p>
+                        <p className="font-mono">{formatNumber(activity._count?.movements ?? 0)}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground text-xs tracking-wide uppercase">
+                          Total realizado
+                        </p>
+                        <p className="font-mono">{formatNumber(activity.movementsTotal ?? 0)}</p>
+                      </div>
+                    </>
+                  ) : null}
                 </div>
               </CardContent>
             </Card>
@@ -172,27 +176,22 @@ export function PublicActivityView({
               />
             ) : null}
 
-            <div className="grid gap-4 xl:grid-cols-3">
-              <Card className="xl:col-span-2">
-                <CardHeader>
-                  <CardTitle>Movimentações</CardTitle>
-                  <CardDescription>Atualizadas em tempo real</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {movements.data && movements.data.data.length > 0 ? (
-                    <MovementList movements={movements.data.data} />
-                  ) : (
-                    <EmptyState
-                      icon={Database}
-                      title={
-                        isAction
-                          ? 'Nenhuma movimentação publicada'
-                          : 'Projetos não recebem movimentações'
-                      }
-                    />
-                  )}
-                </CardContent>
-              </Card>
+            <div className={isAction ? 'grid gap-4 xl:grid-cols-3' : undefined}>
+              {isAction ? (
+                <Card className="xl:col-span-2">
+                  <CardHeader>
+                    <CardTitle>Movimentações</CardTitle>
+                    <CardDescription>Atualizadas em tempo real</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {movements.data && movements.data.data.length > 0 ? (
+                      <MovementList movements={movements.data.data} />
+                    ) : (
+                      <EmptyState icon={Database} title="Nenhuma movimentação publicada" />
+                    )}
+                  </CardContent>
+                </Card>
+              ) : null}
 
               <Card>
                 <CardHeader>
@@ -222,17 +221,6 @@ export function PublicActivityView({
                 </CardContent>
               </Card>
             </div>
-
-            {activity.description ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Sobre a atividade</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="whitespace-pre-line text-sm">{activity.description}</p>
-                </CardContent>
-              </Card>
-            ) : null}
           </>
         ) : null}
       </div>

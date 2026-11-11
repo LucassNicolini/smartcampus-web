@@ -113,9 +113,9 @@ export function ActivityTable({ activities }: { activities: Activity[] }) {
                 >
                   {activity.title}
                 </Link>
-                {activity.summary ? (
+                {activity.description ? (
                   <p className="text-muted-foreground line-clamp-1 text-xs break-all">
-                    {activity.summary}
+                    {activity.description}
                   </p>
                 ) : null}
               </TableCell>

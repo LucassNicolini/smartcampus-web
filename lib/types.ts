@@ -13,7 +13,6 @@ export type University = {
   id: string
   slug: string
   name: string
-  acronym: string | null
   city: string | null
   state: string | null
   timezone: string
@@ -31,7 +30,6 @@ export type PublicUniversity = Pick<
   | 'id'
   | 'slug'
   | 'name'
-  | 'acronym'
   | 'city'
   | 'state'
   | 'mapImageUrl'
@@ -113,6 +111,7 @@ export type MapActivity = {
   slug: string
   title: string
   summary: string | null
+  description?: string | null
   kind: ActivityKind
   status: ActivityStatus
   externalUrl?: string | null

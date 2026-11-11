@@ -19,7 +19,7 @@ export async function submitWithToast<T>(
     return { ok: true, data }
   } catch (error) {
     const message =
-      error instanceof ApiError || error instanceof Error
+      error instanceof ApiError
         ? error.message
         : (messages.error ?? 'Não foi possível concluir a operação.')
 

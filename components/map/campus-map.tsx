@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { MapPin, ZoomIn, ZoomOut } from 'lucide-react'
+import { MapPinContent } from '@/components/map/map-pin-content'
 import { cn } from '@/lib/utils'
 
 export type MapPoint = { x: number; y: number }
@@ -178,29 +179,12 @@ export function CampusMap({
             style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
             label={pin.label}
           >
-            <span className="relative flex flex-col items-center">
-              <span
-                className={cn(
-                  'flex size-8 items-center justify-center rounded-full border-2 border-white shadow-lg transition-transform',
-                  isSelected ? 'scale-125' : 'group-hover:scale-110',
-                )}
-                style={{ backgroundColor: pin.color }}
-              >
-                <MapPin className="size-4 text-white" />
-              </span>
-              <span
-                className="size-2 -translate-y-1 rotate-45 border-r-2 border-b-2 border-white"
-                style={{ backgroundColor: pin.color }}
-              />
-              <span className="bg-background/95 text-foreground pointer-events-none absolute top-full left-1/2 hidden w-max max-w-44 -translate-x-1/2 rounded-md border px-2 py-1 text-center text-xs font-medium wrap-anywhere shadow-md group-hover:block">
-                {pin.label}
-                {pin.badge ? (
-                  <span className="text-muted-foreground block text-[11px] font-normal wrap-anywhere">
-                    {pin.badge}
-                  </span>
-                ) : null}
-              </span>
-            </span>
+            <MapPinContent
+              color={pin.color}
+              label={pin.label}
+              badge={pin.badge}
+              selected={isSelected}
+            />
           </PinTag>
         )
       })}

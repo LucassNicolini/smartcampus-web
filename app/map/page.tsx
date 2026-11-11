@@ -18,7 +18,6 @@ type PublicUniversity = {
   id: string
   slug: string
   name: string
-  acronym: string | null
   city: string | null
   state: string | null
   primaryColor: string

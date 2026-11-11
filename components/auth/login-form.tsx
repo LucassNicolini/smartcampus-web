@@ -15,6 +15,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { UnoescBrand } from '@/components/shared/unoesc-brand'
+import { formErrorMap } from '@/lib/form-validation'
 import { cn } from '@/lib/utils'
 
 const schema = z.object({
@@ -35,7 +36,7 @@ export function LoginForm({ className }: { className?: string }) {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema, { errorMap: formErrorMap }),
     defaultValues: { email: '', password: '' },
   })
 

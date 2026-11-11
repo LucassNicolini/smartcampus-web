@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { DatePicker, toDateValue } from '@/components/shared/date-picker'
 import { useCreateMovement } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
+import { formErrorMap } from '@/lib/form-validation'
 
 const schema = z.object({
   name: z
@@ -69,7 +70,10 @@ export function MovementDialog({
     watch,
     reset,
     formState: { errors },
-  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: emptyValues() })
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema, { errorMap: formErrorMap }),
+    defaultValues: emptyValues(),
+  })
 
   useEffect(() => {
     if (open) reset(emptyValues())

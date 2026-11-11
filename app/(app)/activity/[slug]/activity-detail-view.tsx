@@ -109,7 +109,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
   return (
     <PageShell
       title={activity.title}
-      description={activity.summary ?? undefined}
+      description={activity.description ?? undefined}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {activity.isPublic && university.data?.slug ? (

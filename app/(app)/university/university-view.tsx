@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -25,6 +26,7 @@ import { PageShell } from '@/components/shared/page-header'
 import { useActivitiesMap, useUniversity, useUpdateUniversity } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
 import { formatNumber } from '@/lib/format'
+import { StateCombobox } from './state-combobox'
 
 export function UniversityView() {
   const university = useUniversity()
@@ -33,7 +35,6 @@ export function UniversityView() {
 
   const [form, setForm] = useState({
     name: '',
-    acronym: '',
     city: '',
     state: '',
     contactEmail: '',
@@ -46,7 +47,6 @@ export function UniversityView() {
 
     setForm({
       name: university.data.name,
-      acronym: university.data.acronym ?? '',
       city: university.data.city ?? '',
       state: university.data.state ?? '',
       contactEmail: university.data.contactEmail ?? '',
@@ -67,7 +67,6 @@ export function UniversityView() {
       () =>
         updateUniversity.mutateAsync({
           name: form.name.trim(),
-          acronym: form.acronym || null,
           city: form.city || null,
           state: form.state || null,
           contactEmail: form.contactEmail || null,
@@ -143,30 +142,24 @@ export function UniversityView() {
                   onChange={(event) => setForm({ ...form, name: event.target.value })}
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="acronym">Sigla</Label>
-                <Input
-                  id="acronym"
-                  value={form.acronym}
-                  onChange={(event) => setForm({ ...form, acronym: event.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="city">Cidade</Label>
-                <Input
-                  id="city"
-                  value={form.city}
-                  onChange={(event) => setForm({ ...form, city: event.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="state">Estado</Label>
-                <Input
-                  id="state"
-                  value={form.state}
-                  onChange={(event) => setForm({ ...form, state: event.target.value })}
-                />
-              </div>
+              <FieldGroup className="grid grid-cols-[minmax(0,1fr)_min(7rem,35%)] gap-4 sm:col-span-2">
+                <Field className="gap-2">
+                  <FieldLabel htmlFor="city">Cidade</FieldLabel>
+                  <Input
+                    id="city"
+                    value={form.city}
+                    onChange={(event) => setForm({ ...form, city: event.target.value })}
+                  />
+                </Field>
+                <Field className="gap-2">
+                  <FieldLabel htmlFor="state">Estado</FieldLabel>
+                  <StateCombobox
+                    id="state"
+                    value={form.state}
+                    onChange={(state) => setForm({ ...form, state })}
+                  />
+                </Field>
+              </FieldGroup>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="contactEmail">E-mail de contato</Label>
                 <Input

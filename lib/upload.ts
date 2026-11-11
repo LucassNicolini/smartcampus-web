@@ -1,4 +1,4 @@
-import { API_URL, ApiError } from './api-client'
+import { apiRequest } from './api-client'
 
 export type UploadTarget = 'university-map' | 'category-icon'
 
@@ -19,22 +19,14 @@ export async function uploadFile(input: {
   form.append('target', input.target)
   form.append('file', input.file, input.file.name)
 
-  const response = await fetch(`${API_URL}/uploads/file`, {
+  const payload = await apiRequest<UploadedFile>('/uploads/file', {
     method: 'POST',
-    headers: input.token ? { authorization: `Bearer ${input.token}` } : undefined,
     body: form,
+    token: input.token,
   })
 
-  const payload = (await response.json().catch(() => null)) as
-    UploadedFile | { message?: string } | null
-
-  if (!response.ok || !payload || !('publicUrl' in payload)) {
-    throw new ApiError(
-      payload && 'message' in payload && payload.message
-        ? payload.message
-        : 'Não foi possível enviar a imagem',
-      response.status,
-    )
+  if (typeof payload?.publicUrl !== 'string') {
+    throw new Error('Não foi possível obter o endereço da imagem enviada.')
   }
 
   return payload.publicUrl
