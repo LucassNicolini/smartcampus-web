@@ -46,10 +46,6 @@ export function formatDay(value: string | null | undefined): string {
   return format(parseISO(value.slice(0, 10)), 'dd/MM/yyyy', { locale: ptBR })
 }
 
-export function formatDayBucket(value: string): string {
-  return format(parseISO(value.slice(0, 10)), 'dd/MM', { locale: ptBR })
-}
-
 export const activityKindLabels: Record<ActivityKind, string> = {
   PROJECT: 'Projeto',
   ACTION: 'Ação',

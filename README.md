@@ -251,17 +251,16 @@ Movimentações não são editadas nem excluídas depois de lançadas.
 
 ## Limites do dashboard
 
-O dashboard mostra só as primeiras linhas de cada bloco e oferece um caminho para o resto:
+O dashboard reúne o mapa do campus, as categorias em uso e as atividades recentes:
 
-| Bloco                    | Mostra          | Botão                                      |
-| ------------------------ | --------------- | ------------------------------------------ |
-| Atividades recentes      | 5 atividades    | _Ver as N atividades_ → `/activity`        |
-| Últimas movimentações    | 6 movimentações | _Ver todas as movimentações_ → `/movement` |
-| Atividades por categoria | 5 categorias    | _Ver as N categorias em uso_ → `/category` |
+| Bloco                    | Mostra                          | Botão                                     |
+| ------------------------ | ------------------------------- | ----------------------------------------- |
+| Mapa do campus           | Atividades posicionadas no mapa | _Ver mapa público_ (administradores)      |
+| Atividades por categoria | 5 categorias                    | _Ver as N categorias em uso_ → `/category` |
+| Atividades recentes      | 5 atividades                    | _Ver as N atividades_ → `/activity`       |
 
-Além dos blocos, o dashboard tem o card **Movimentações no período** e o gráfico **Movimentações
-lançadas** (`components/charts/movements-timeline-chart.tsx`, pela data de cada movimentação); a
-grade de atividades recentes mostra a coluna **Movimentado**.
+O dashboard tem o card **Movimentações no período**, e a grade de atividades recentes mostra a
+coluna **Movimentado**.
 
 Cada categoria do bloco _Atividades por categoria_ (barra do gráfico ou etiqueta) abre
 `/category/[id]/activity`, com todos os projetos e ações vinculados a ela.
@@ -436,7 +435,7 @@ components/
   ui/                    componentes shadcn/ui
   layout/                shell (SidebarProvider) e sidebar
   map/                   mapa do campus e seletor de local
-  charts/                movements-timeline-chart e category-distribution-chart
+  charts/                gráficos de movimentações por ação e de categorias
   activity/              formulário, tabela, comboboxes, modal e lista de movimentações
   category/, user/, auth/, filters/, shared/
 hooks/                   use-api, use-queries, use-realtime
