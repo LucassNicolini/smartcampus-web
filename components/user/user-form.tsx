@@ -110,8 +110,8 @@ export function UserForm({
           <CardHeader>
             <CardTitle>Dados do usuário</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-2 sm:col-span-2">
+          <CardContent className="grid grid-cols-1 gap-5">
+            <div className="space-y-2">
               <Label htmlFor="user-name">Nome</Label>
               <Input
                 id="user-name"
