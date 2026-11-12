@@ -29,7 +29,7 @@ import {
 } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
 import { formErrorMap } from '@/lib/form-validation'
-import { isAdministrator, managedActivityKind } from '@/lib/permissions'
+import { isAdministrator, managedActivityType } from '@/lib/permissions'
 import type { Activity } from '@/lib/types'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
@@ -56,7 +56,7 @@ const schema = z
       .max(50, 'O título aceita até 50 caracteres'),
     summary: z.string().max(400, 'O resumo aceita até 400 caracteres').optional(),
     description: z.string().max(400, 'A descrição aceita até 400 caracteres').optional(),
-    kind: z.enum(['PROJECT', 'ACTION']),
+    type: z.enum(['PROJECT', 'ACTION']),
     status: z.enum(['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED']),
     externalUrl: z.string().trim().max(500, 'O link aceita até 500 caracteres'),
     startDate: z.string().optional(),
@@ -64,7 +64,7 @@ const schema = z
     isPublic: z.boolean(),
   })
   .superRefine((values, context) => {
-    if (values.kind !== 'PROJECT') return
+    if (values.type !== 'PROJECT') return
 
     if (!values.externalUrl) {
       context.addIssue({
@@ -106,7 +106,7 @@ export function ActivityForm({
   const isEditing = Boolean(activity)
   const { user } = useSessionUser()
   const administrator = isAdministrator(user?.role)
-  const allowedKind = managedActivityKind(user?.role)
+  const allowedType = managedActivityType(user?.role)
 
   const university = useUniversity()
   const categories = useCategories('all')
@@ -143,7 +143,7 @@ export function ActivityForm({
       title: activity?.title ?? '',
       summary: activity?.summary ?? '',
       description: activity?.description ?? '',
-      kind: activity?.kind ?? allowedKind ?? 'PROJECT',
+      type: activity?.type ?? allowedType ?? 'PROJECT',
       status: activity?.status ?? 'ACTIVE',
       externalUrl: activity?.externalUrl ?? '',
       startDate: toDateInput(activity?.startDate),
@@ -153,8 +153,8 @@ export function ActivityForm({
   })
 
   useEffect(() => {
-    if (allowedKind) setValue('kind', allowedKind)
-  }, [allowedKind, setValue])
+    if (allowedType) setValue('type', allowedType)
+  }, [allowedType, setValue])
 
   const sdgCategoriesCount = useMemo(
     () => (categories.data?.data ?? []).filter((category) => category.isSystem).length,
@@ -175,9 +175,9 @@ export function ActivityForm({
       title: values.title,
       summary: values.summary?.trim() ? values.summary : null,
       description: values.description?.trim() ? values.description : null,
-      kind: values.kind,
+      type: values.type,
       status: values.status,
-      externalUrl: values.kind === 'PROJECT' ? values.externalUrl : null,
+      externalUrl: values.type === 'PROJECT' ? values.externalUrl : null,
       startDate: values.startDate ? new Date(values.startDate).toISOString() : null,
       endDate: values.endDate ? new Date(values.endDate).toISOString() : null,
       isPublic: values.isPublic,
@@ -264,15 +264,15 @@ export function ActivityForm({
 
             <div className="grid gap-5 sm:grid-cols-3 md:col-span-2">
               <div className="space-y-2">
-                <Label htmlFor="kind">Tipo</Label>
+                <Label htmlFor="type">Tipo</Label>
                 <Select
-                  value={watch('kind')}
-                  disabled={Boolean(allowedKind)}
+                  value={watch('type')}
+                  disabled={Boolean(allowedType)}
                   onValueChange={(value) =>
-                    setValue('kind', value as FormValues['kind'], { shouldValidate: isSubmitted })
+                    setValue('type', value as FormValues['type'], { shouldValidate: isSubmitted })
                   }
                 >
-                  <SelectTrigger id="kind" className="w-full">
+                  <SelectTrigger id="type" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -317,7 +317,7 @@ export function ActivityForm({
               </div>
             </div>
 
-            {watch('kind') === 'PROJECT' ? (
+            {watch('type') === 'PROJECT' ? (
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="externalUrl">Link do projeto</Label>
                 <Input
@@ -429,7 +429,7 @@ export function ActivityForm({
           </CardContent>
         </Card>
 
-        {watch('kind') === 'PROJECT' ? (
+        {watch('type') === 'PROJECT' ? (
           <ProjectKit
             title={watch('title')}
             slug={activity?.slug}

@@ -1,6 +1,6 @@
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import type { ActivityKind, ActivityStatus, UserRole } from './types'
+import type { ActivityType, ActivityStatus, UserRole } from './types'
 
 const numberFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 const compactFormatter = new Intl.NumberFormat('pt-BR', {
@@ -46,7 +46,7 @@ export function formatDay(value: string | null | undefined): string {
   return format(parseISO(value.slice(0, 10)), 'dd/MM/yyyy', { locale: ptBR })
 }
 
-export const activityKindLabels: Record<ActivityKind, string> = {
+export const activityTypeLabels: Record<ActivityType, string> = {
   PROJECT: 'Projeto',
   ACTION: 'Ação',
 }

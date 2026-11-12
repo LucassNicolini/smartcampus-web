@@ -1,5 +1,5 @@
 export type UserRole = 'SUPER_ADMIN' | 'UNIVERSITY_ADMIN' | 'ACTION_MANAGER' | 'PROJECT_MANAGER'
-export type ActivityKind = 'PROJECT' | 'ACTION'
+export type ActivityType = 'PROJECT' | 'ACTION'
 export type ActivityStatus = 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'COMPLETED'
 
 export type Paginated<T> = {
@@ -84,7 +84,7 @@ export type Activity = {
   title: string
   summary: string | null
   description: string | null
-  kind: ActivityKind
+  type: ActivityType
   status: ActivityStatus
   externalUrl: string | null
   locationLabel: string | null
@@ -112,7 +112,7 @@ export type MapActivity = {
   title: string
   summary: string | null
   description?: string | null
-  kind: ActivityKind
+  type: ActivityType
   status: ActivityStatus
   externalUrl?: string | null
   locationLabel: string | null
@@ -152,7 +152,7 @@ export type DashboardOverview = {
     movementsInPeriod: number
   }
   byStatus: { status: ActivityStatus; total: number }[]
-  byKind: { kind: ActivityKind; total: number }[]
+  byType: { type: ActivityType; total: number }[]
   topCategories: {
     id: string
     name: string

@@ -15,7 +15,7 @@ import { UnoescBrand } from '@/components/shared/unoesc-brand'
 import { useRealtime } from '@/hooks/use-realtime'
 import { usePublicActivity, usePublicActivityMovements } from '@/hooks/use-queries'
 import {
-  activityKindLabels,
+  activityTypeLabels,
   activityStatusLabels,
   activityStatusStyles,
   formatDate,
@@ -39,7 +39,7 @@ export function PublicActivityView({
 
   const activity = detail.data?.activity
   const university = detail.data?.university
-  const isAction = activity?.kind === 'ACTION'
+  const isAction = activity?.type === 'ACTION'
 
   const movements = usePublicActivityMovements(universitySlug, activitySlug, isAction)
 
@@ -128,7 +128,7 @@ export function PublicActivityView({
                 <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   <div>
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">Tipo</p>
-                    <p>{activityKindLabels[activity.kind]}</p>
+                    <p>{activityTypeLabels[activity.type]}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">

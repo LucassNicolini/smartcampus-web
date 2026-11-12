@@ -6,7 +6,7 @@ import { queryKeys } from '@/lib/query-keys'
 import { useApi } from '@/hooks/use-api'
 import type {
   Activity,
-  ActivityKind,
+  ActivityType,
   ActivityMovement,
   Category,
   Collection,
@@ -24,7 +24,7 @@ export type ActivityListParams = {
   page?: number
   perPage?: number
   search?: string
-  kind?: string
+  type?: ActivityType
   status?: string
   categories?: string[]
   startFrom?: string
@@ -79,7 +79,7 @@ export function useActivities(params: ActivityListParams = {}) {
           page: params.page,
           perPage: params.perPage,
           search: params.search,
-          kind: params.kind,
+          type: params.type,
           status: params.status,
           categories: params.categories,
           startFrom: params.startFrom,
@@ -118,7 +118,7 @@ export type ActivityInput = {
   title: string
   summary?: string | null
   description?: string | null
-  kind: string
+  type: ActivityType
   status: string
   externalUrl?: string | null
   locationLabel?: string | null
@@ -381,12 +381,12 @@ export function usePublicUniversity(slug: string) {
   })
 }
 
-export function usePublicCategories(slug: string, params: { kind?: ActivityKind } = {}) {
+export function usePublicCategories(slug: string, params: { type?: ActivityType } = {}) {
   return useQuery({
     queryKey: queryKeys.publicCategories(slug, params),
     queryFn: () =>
       apiRequest<Collection<PublicCategory>>(`/public/universities/${slug}/categories`, {
-        query: { kind: params.kind },
+        query: { type: params.type },
       }),
     enabled: Boolean(slug),
   })
@@ -394,14 +394,14 @@ export function usePublicCategories(slug: string, params: { kind?: ActivityKind 
 
 export function usePublicActivities(
   slug: string,
-  params: { search?: string; categories?: string[]; kind?: ActivityKind } = {},
+  params: { search?: string; categories?: string[]; type?: ActivityType } = {},
 ) {
   return useQuery({
     queryKey: queryKeys.publicActivities(slug, params),
     queryFn: () =>
       apiRequest<{ university: PublicUniversity; data: MapActivity[] }>(
         `/public/universities/${slug}/activities`,
-        { query: { search: params.search, categories: params.categories, kind: params.kind } },
+        { query: { search: params.search, categories: params.categories, type: params.type } },
       ),
     enabled: Boolean(slug),
   })

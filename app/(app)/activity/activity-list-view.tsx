@@ -23,13 +23,16 @@ import { FilterBar, FilterField } from '@/components/shared/filter-bar'
 import { PageShell } from '@/components/shared/page-header'
 import { useActivities, useCategories } from '@/hooks/use-queries'
 import { useSessionUser } from '@/hooks/use-api'
-import { managedActivityKind } from '@/lib/permissions'
+import { managedActivityType } from '@/lib/permissions'
+import type { ActivityType } from '@/lib/types'
+
+type TypeFilter = 'all' | ActivityType
 
 export function ActivityListView({ initialCategory }: { initialCategory?: string }) {
   const { user } = useSessionUser()
-  const allowedKind = managedActivityKind(user?.role)
+  const allowedType = managedActivityType(user?.role)
   const [search, setSearch] = useState('')
-  const [kind, setKind] = useState('all')
+  const [type, setType] = useState<TypeFilter>('all')
   const [status, setStatus] = useState('all')
   const [categoryIds, setCategoryIds] = useState<string[]>(initialCategory ? [initialCategory] : [])
   const [startFrom, setStartFrom] = useState('')
@@ -42,7 +45,7 @@ export function ActivityListView({ initialCategory }: { initialCategory?: string
     page,
     perPage: PAGE_SIZE,
     search: search.trim() ? search.trim() : undefined,
-    kind: allowedKind ?? (kind === 'all' ? undefined : kind),
+    type: allowedType ?? (type === 'all' ? undefined : type),
     status: status === 'all' ? undefined : status,
     categories: categoryIds.length > 0 ? categoryIds : undefined,
     startFrom: startFrom ? new Date(`${startFrom}T00:00:00`).toISOString() : undefined,
@@ -54,14 +57,14 @@ export function ActivityListView({ initialCategory }: { initialCategory?: string
   return (
     <PageShell
       title={
-        allowedKind === 'ACTION'
+        allowedType === 'ACTION'
           ? 'Minhas ações'
-          : allowedKind === 'PROJECT'
+          : allowedType === 'PROJECT'
             ? 'Meus projetos'
             : 'Atividades'
       }
       description={
-        allowedKind
+        allowedType
           ? 'Atividades vinculadas a você e suas movimentações.'
           : 'Projetos e ações da universidade, com link do projeto, movimentações das ações e localização no campus.'
       }
@@ -91,16 +94,16 @@ export function ActivityListView({ initialCategory }: { initialCategory?: string
           </div>
         </FilterField>
 
-        <FilterField label="Tipo" htmlFor="activity-kind">
+        <FilterField label="Tipo" htmlFor="activity-type">
           <Select
-            value={allowedKind ?? kind}
-            disabled={Boolean(allowedKind)}
+            value={allowedType ?? type}
+            disabled={Boolean(allowedType)}
             onValueChange={(value) => {
-              setKind(value)
+              setType(value as TypeFilter)
               setPage(1)
             }}
           >
-            <SelectTrigger id="activity-kind" className="w-full">
+            <SelectTrigger id="activity-type" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

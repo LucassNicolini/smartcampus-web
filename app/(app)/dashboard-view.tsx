@@ -46,7 +46,7 @@ import { useActivitiesMap, useDashboardOverview, useUniversity } from '@/hooks/u
 import { useSessionUser } from '@/hooks/use-api'
 import { isAdministrator } from '@/lib/permissions'
 import {
-  activityKindLabels,
+  activityTypeLabels,
   activityStatusLabels,
   activityStatusStyles,
   formatDateTime,
@@ -268,7 +268,7 @@ export function DashboardView() {
                         {activity.title}
                       </Link>
                     </TableCell>
-                    <TableCell>{activityKindLabels[activity.kind]}</TableCell>
+                    <TableCell>{activityTypeLabels[activity.type]}</TableCell>
                     <TableCell>
                       <Badge variant="secondary" className={activityStatusStyles[activity.status]}>
                         {activityStatusLabels[activity.status]}
@@ -282,7 +282,7 @@ export function DashboardView() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-mono tabular-nums">
-                      {activity.kind === 'ACTION'
+                      {activity.type === 'ACTION'
                         ? formatNumber(activity.movementsTotal ?? 0)
                         : '-'}
                     </TableCell>

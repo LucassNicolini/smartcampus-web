@@ -36,7 +36,7 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar'
 import { initials, roleLabels } from '@/lib/format'
-import { isAdministrator, managedActivityKind } from '@/lib/permissions'
+import { isAdministrator, managedActivityType } from '@/lib/permissions'
 import { UnoescBrand } from '@/components/shared/unoesc-brand'
 import type { ShellUser } from '@/components/layout/app-shell'
 
@@ -100,7 +100,7 @@ export function AppSidebar({ user }: { user: ShellUser }) {
                       <Link href={item.href}>
                         <item.icon />
                         <span>
-                          {item.href === '/activity' && managedActivityKind(user.role)
+                          {item.href === '/activity' && managedActivityType(user.role)
                             ? user.role === 'ACTION_MANAGER'
                               ? 'Minhas ações'
                               : 'Meus projetos'

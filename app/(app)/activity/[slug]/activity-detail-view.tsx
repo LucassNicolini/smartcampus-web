@@ -28,13 +28,13 @@ import {
 } from '@/hooks/use-queries'
 import { submitWithToast } from '@/lib/feedback'
 import {
-  activityKindLabels,
+  activityTypeLabels,
   activityStatusLabels,
   activityStatusStyles,
   formatDate,
   formatNumber,
 } from '@/lib/format'
-import { canManageKind } from '@/lib/permissions'
+import { canManageActivityType } from '@/lib/permissions'
 
 const MOVEMENTS_PER_PAGE = 10
 
@@ -46,7 +46,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
   const university = useUniversity()
   const { user } = useSessionUser()
 
-  const isAction = activity?.kind === 'ACTION'
+  const isAction = activity?.type === 'ACTION'
   const movements = useActivityMovements(isAction ? activity?.id : undefined, {
     page: movementsPage,
     perPage: MOVEMENTS_PER_PAGE,
@@ -77,7 +77,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
     )
   }
 
-  const canMove = isAction && canManageKind(user?.role, 'ACTION')
+  const canMove = isAction && canManageActivityType(user?.role, 'ACTION')
 
   const location: PickedLocation | null =
     activity.mapX !== null && activity.mapY !== null
@@ -129,7 +129,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
               Editar
             </Link>
           </Button>
-          {activity.kind === 'PROJECT' && activity.externalUrl ? (
+          {activity.type === 'PROJECT' && activity.externalUrl ? (
             <Button asChild size="sm">
               <a href={activity.externalUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="size-4" />
@@ -147,7 +147,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
       }
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">{activityKindLabels[activity.kind]}</Badge>
+        <Badge variant="secondary">{activityTypeLabels[activity.type]}</Badge>
         <Badge variant="secondary" className={activityStatusStyles[activity.status]}>
           {activityStatusLabels[activity.status]}
         </Badge>
@@ -257,7 +257,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
         ) : null}
 
         <TabsContent value="settings" className="space-y-4">
-          {activity.kind === 'PROJECT' ? (
+          {activity.type === 'PROJECT' ? (
             <ProjectKit
               title={activity.title}
               slug={activity.slug}
@@ -291,7 +291,7 @@ export function ActivityDetailView({ slug }: { slug: string }) {
                   <p>Não definido</p>
                 )}
               </div>
-              {activity.kind === 'PROJECT' ? (
+              {activity.type === 'PROJECT' ? (
                 <div className="min-w-0">
                   <p className="text-muted-foreground text-xs uppercase">Link do projeto</p>
                   {activity.externalUrl ? (

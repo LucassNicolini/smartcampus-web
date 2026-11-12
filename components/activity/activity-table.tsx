@@ -18,13 +18,13 @@ import { MovementDialog } from '@/components/activity/movement-dialog'
 import { CategoryIcon } from '@/components/shared/category-icon'
 import { useSessionUser } from '@/hooks/use-api'
 import {
-  activityKindLabels,
+  activityTypeLabels,
   activityStatusLabels,
   activityStatusStyles,
   formatDate,
   formatNumber,
 } from '@/lib/format'
-import { canManageKind } from '@/lib/permissions'
+import { canManageActivityType } from '@/lib/permissions'
 import type { Activity } from '@/lib/types'
 
 function RowAction({
@@ -36,7 +36,7 @@ function RowAction({
   canMove: boolean
   onMove: () => void
 }) {
-  if (activity.kind === 'PROJECT') {
+  if (activity.type === 'PROJECT') {
     if (!activity.externalUrl) {
       return <span className="text-muted-foreground text-xs">Sem link</span>
     }
@@ -102,7 +102,7 @@ export function ActivityTable({ activities }: { activities: Activity[] }) {
               <TableCell>
                 <RowAction
                   activity={activity}
-                  canMove={canManageKind(user?.role, 'ACTION')}
+                  canMove={canManageActivityType(user?.role, 'ACTION')}
                   onMove={() => setMoving(activity)}
                 />
               </TableCell>
@@ -119,7 +119,7 @@ export function ActivityTable({ activities }: { activities: Activity[] }) {
                   </p>
                 ) : null}
               </TableCell>
-              <TableCell>{activityKindLabels[activity.kind]}</TableCell>
+              <TableCell>{activityTypeLabels[activity.type]}</TableCell>
               <TableCell>
                 <Badge variant="secondary" className={activityStatusStyles[activity.status]}>
                   {activityStatusLabels[activity.status]}
@@ -148,7 +148,7 @@ export function ActivityTable({ activities }: { activities: Activity[] }) {
                 )}
               </TableCell>
               <TableCell className="text-right font-mono tabular-nums">
-                {activity.kind === 'ACTION' ? formatNumber(activity.movementsTotal ?? 0) : '-'}
+                {activity.type === 'ACTION' ? formatNumber(activity.movementsTotal ?? 0) : '-'}
               </TableCell>
               <TableCell className="text-muted-foreground text-xs">
                 {formatDate(activity.startDate)}

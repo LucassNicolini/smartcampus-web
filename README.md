@@ -379,7 +379,7 @@ Nome de atividade, categoria, usuário ou movimentação não estoura mais o lay
 - No cadastro da atividade o local é salvo junto (`mapX`, `mapY`, `locationLabel`); na tela da atividade é possível alterar o pin depois (`PUT /activities/:id/location`).
 - A imagem de exemplo `public/campus-map.svg` (1600x1000) é usada enquanto a universidade não envia o mapa real. Prefira imagens em 16:10.
 - No mapa público a descrição do mapa aparece **acima da imagem**, logo abaixo do campo de busca por nome.
-- Ao lado da busca por nome fica o select **Tipo** (_Todos_, _Projetos_, _Ações_). Como a linha da busca quebra quando falta espaço, no celular ele desce para baixo do campo. O valor vai como `kind` para a lista de atividades e para a de categorias.
+- Ao lado da busca por nome fica o select **Tipo** (_Todos_, _Projetos_, _Ações_). Como a linha da busca quebra quando falta espaço, no celular ele desce para baixo do campo. O valor vai como `type` para a lista de atividades e para a de categorias.
 - O mapa público e a página pública da atividade mantêm o layout original, centralizado em até 1280 px (`mx-auto max-w-7xl`).
 - **Zoom**: os mapas grandes (mapa público, dashboard, local da atividade e o diálogo de marcar o pin) têm dois botões no canto superior direito da imagem, _Aumentar zoom_ e _Diminuir zoom_, de 100% até 300% de 50% em 50%. Ao aproximar, a imagem passa a rolar dentro do quadro (o quadro não muda de tamanho) e o zoom mantém o centro do que estava na tela. Os pins continuam em porcentagem da imagem, então acompanham o zoom sem sair do lugar, e o clique para marcar o local continua exato em qualquer aproximação. Trocar a imagem do mapa volta o zoom para 100%.
 

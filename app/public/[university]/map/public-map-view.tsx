@@ -31,10 +31,10 @@ import { UnoescBrand } from '@/components/shared/unoesc-brand'
 import { usePublicActivities, usePublicCategories, usePublicUniversity } from '@/hooks/use-queries'
 import { useRealtime } from '@/hooks/use-realtime'
 import { generalInfoLink } from '@/lib/activity-links'
-import { activityKindLabels, activityStatusLabels, formatDate, formatNumber } from '@/lib/format'
-import type { ActivityKind, MapActivity } from '@/lib/types'
+import { activityTypeLabels, activityStatusLabels, formatDate, formatNumber } from '@/lib/format'
+import type { ActivityType, MapActivity } from '@/lib/types'
 
-type KindFilter = 'all' | ActivityKind
+type TypeFilter = 'all' | ActivityType
 
 // Projetos abrem o link externo em nova aba; ações vão para a página pública da atividade.
 function GeneralInfoLink({
@@ -66,17 +66,17 @@ function GeneralInfoLink({
 
 export function PublicMapView({ universitySlug }: { universitySlug: string }) {
   const [search, setSearch] = useState('')
-  const [kind, setKind] = useState<KindFilter>('all')
+  const [type, setType] = useState<TypeFilter>('all')
   const [categories, setCategories] = useState<string[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const kindParam = kind === 'all' ? undefined : kind
+  const typeParam = type === 'all' ? undefined : type
 
   const university = usePublicUniversity(universitySlug)
 
   // Novas atividades, pins movidos e movimentações chegam pelo WebSocket, sem recarregar a página.
   useRealtime({ universitySlug })
-  const categoryList = usePublicCategories(universitySlug, { kind: kindParam })
+  const categoryList = usePublicCategories(universitySlug, { type: typeParam })
 
   const filterCategories = useMemo(
     () => (categoryList.data?.data ?? []).filter((category) => category.total > 0),
@@ -93,7 +93,7 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
   const activities = usePublicActivities(universitySlug, {
     search: search.trim() ? search.trim() : undefined,
     categories: activeCategories.length > 0 ? activeCategories : undefined,
-    kind: kindParam,
+    type: typeParam,
   })
 
   const pins = useMemo(
@@ -152,7 +152,7 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
               className="pl-9"
             />
           </div>
-          <Select value={kind} onValueChange={(value) => setKind(value as KindFilter)}>
+          <Select value={type} onValueChange={(value) => setType(value as TypeFilter)}>
             <SelectTrigger className="w-40" aria-label="Tipo de atividade">
               <SelectValue />
             </SelectTrigger>
@@ -202,10 +202,10 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                   <div className="min-w-0">
                     <p className="line-clamp-2 font-medium wrap-anywhere">{activity.title}</p>
                     <p className="text-muted-foreground text-xs">
-                      {activityKindLabels[activity.kind]} · {activity.locationLabel ?? 'Campus'}
+                      {activityTypeLabels[activity.type]} · {activity.locationLabel ?? 'Campus'}
                     </p>
                   </div>
-                  {activity.kind === 'ACTION' ? (
+                  {activity.type === 'ACTION' ? (
                     <Badge variant="outline">{formatNumber(activity._count?.movements ?? 0)}</Badge>
                   ) : null}
                 </div>
@@ -277,7 +277,7 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
                   <div>
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">Tipo</p>
-                    <p>{activityKindLabels[selected.kind]}</p>
+                    <p>{activityTypeLabels[selected.type]}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">
@@ -295,7 +295,7 @@ export function PublicMapView({ universitySlug }: { universitySlug: string }) {
                     <p className="text-muted-foreground text-xs tracking-wide uppercase">Início</p>
                     <p>{formatDate(selected.startDate ?? null)}</p>
                   </div>
-                  {selected.kind === 'ACTION' ? (
+                  {selected.type === 'ACTION' ? (
                     <div>
                       <p className="text-muted-foreground text-xs tracking-wide uppercase">
                         Movimentações

@@ -30,7 +30,7 @@ import { PageShell } from '@/components/shared/page-header'
 import { useActivities, useMovements, useUsers } from '@/hooks/use-queries'
 import { formatDay, formatNumber } from '@/lib/format'
 import { useSessionUser } from '@/hooks/use-api'
-import { isAdministrator, managedActivityKind } from '@/lib/permissions'
+import { isAdministrator, managedActivityType } from '@/lib/permissions'
 
 export function MovementListView() {
   const { user } = useSessionUser()
@@ -44,7 +44,7 @@ export function MovementListView() {
   const [page, setPage] = useState(1)
 
   const actions = useActivities({
-    kind: managedActivityKind(user?.role) ?? 'ACTION',
+    type: managedActivityType(user?.role) ?? 'ACTION',
     perPage: 100,
     sort: 'title',
   })
