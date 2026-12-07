@@ -148,7 +148,7 @@ Baseada no bloco `login-04` do shadcn (`npx shadcn@latest add login-04`), com os
 - logo do Smart Campus acima do título (`public/brand/smart-campus-logo.svg`);
 - logo da Unoesc (`public/brand/unoesc-logo.png`) centralizado no painel, sem textos embaixo;
 - sem login social (Apple, Google e Meta foram removidos);
-- no lugar do "Sign up" fica o link **Ver o mapa público de projetos**;
+- no lugar do "Sign up" fica o link **Ver o mapa público das atividades**;
 - ao clicar em **Entrar** aparece um toast de carregamento que vira sucesso ou erro;
 - o envio valida de verdade: além da resposta do `signIn`, o formulário confirma a sessão com
   `getSession()` antes de comemorar, e só então navega — com `window.location.assign`, e não com o

@@ -36,7 +36,7 @@ import type { ActivityType, MapActivity } from '@/lib/types'
 
 type TypeFilter = 'all' | ActivityType
 
-// Projetos abrem o link externo em nova aba; ações vão para a página pública da atividade.
+// Informações gerais sempre abrem em uma nova aba.
 function GeneralInfoLink({
   activity,
   universitySlug,
@@ -58,7 +58,7 @@ function GeneralInfoLink({
   }
 
   return (
-    <Link {...props} href={link.href}>
+    <Link {...props} href={link.href} target="_blank" rel="noopener noreferrer">
       {children}
     </Link>
   )

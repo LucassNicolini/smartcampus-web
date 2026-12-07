@@ -421,16 +421,26 @@ export function usePublicActivity(university: string, activity: string) {
 export function usePublicActivityMovements(university: string, activity: string, enabled = true) {
   return useQuery({
     queryKey: queryKeys.publicActivityMovements(university, activity),
-    queryFn: () =>
-      apiRequest<
-        Collection<ActivityMovement> & {
-          total: number
-          totalQuantity: number
-          series: MovementSeriesPoint[]
-        }
-      >(`/public/universities/${university}/activities/${activity}/movements`, {
-        query: { limit: 200 },
-      }),
+    queryFn: async ({ signal }) => {
+      type Response = Collection<ActivityMovement> & {
+        total: number
+        totalQuantity: number
+        series: MovementSeriesPoint[]
+      }
+      const path = `/public/universities/${university}/activities/${activity}/movements`
+      const result = await apiRequest<Response>(path, { query: { limit: 200 }, signal })
+      const data = [...result.data]
+
+      for (let offset = data.length; offset < result.total; offset += 200) {
+        const page = await apiRequest<Response>(path, {
+          query: { limit: 200, offset },
+          signal,
+        })
+        data.push(...page.data)
+      }
+
+      return { ...result, data }
+    },
     enabled: enabled && Boolean(university && activity),
   })
 }

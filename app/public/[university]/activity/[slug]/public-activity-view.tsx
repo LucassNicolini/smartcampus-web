@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { MovementList } from '@/components/activity/movement-list'
+import { PublicMovementHistory } from '@/components/activity/public-movement-history'
 import { MovementCharts } from '@/components/charts/movement-charts'
 import { CampusMap } from '@/components/map/campus-map'
 import { CategoryIcon } from '@/components/shared/category-icon'
@@ -184,8 +184,20 @@ export function PublicActivityView({
                     <CardDescription>Atualizadas em tempo real</CardDescription>
                   </CardHeader>
                   <CardContent>
-                    {movements.data && movements.data.data.length > 0 ? (
-                      <MovementList movements={movements.data.data} />
+                    {movements.isPending ? (
+                      <Skeleton className="h-64 w-full" />
+                    ) : movements.isError ? (
+                      <EmptyState
+                        icon={Database}
+                        title="Não foi possível carregar as movimentações"
+                        action={
+                          <Button variant="outline" onClick={() => movements.refetch()}>
+                            Tentar novamente
+                          </Button>
+                        }
+                      />
+                    ) : movements.data.data.length > 0 ? (
+                      <PublicMovementHistory movements={movements.data.data} />
                     ) : (
                       <EmptyState icon={Database} title="Nenhuma movimentação publicada" />
                     )}
